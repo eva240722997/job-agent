@@ -2,9 +2,8 @@
 
 A local, zero-dependency agent for a job search.
 
-- **Find jobs.** A Chrome extension (MV3) reads new postings from Dice, JobRight and Indeed in your own signed-in tabs.
-- **Score and store them.** A Node server filters, scores and de-duplicates the postings into one SQLite file.
-- **Email recruiters, with your approval.** Recruiter emails are written from templates and go out through the Gmail API only after you approve them.
+- **Find jobs.** A Chrome extension (MV3) reads new postings from Dice, JobRight and Indeed in your own signed-in tabs, and the server reads LinkedIn's public job pages.
+- **Score and store them.** A Node server filters, scores and de-duplicates the postings into one SQLite file, and lists them on a roles sheet.
 - **Let Claude Code read it.** An MCP server gives Claude Code read-only access to the pipeline.
 
 ```
@@ -13,7 +12,7 @@ A local, zero-dependency agent for a job search.
  │ dice.com / jobright.ai /      │  same-origin │ server/server.js  127.0.0.1:8787      │
  │ indeed.com tab                │  fetch only  │   filters · score · clusters          │
  │   content script ─────────────┼──> the site  │   roles sheet /roles · dashboard /    │
- │        │                      │              │   Gmail API sender + reply checker    │
+ │        │                      │              │   settings /settings · pollers        │
  │ service worker (alarms) ──────┼── HTTP ─────>│           │                           │
  │ side panel (cards, Run, mode) │              │           ▼                           │
  └───────────────────────────────┘              │   data/job-agent.db (SQLite, WAL)     │
@@ -26,9 +25,10 @@ A local, zero-dependency agent for a job search.
 
 | Source | Every… | What it reads | What happens next |
 |---|---|---|---|
-| **Dice** | 20 min ± jitter, active hours | Saved searches (RSC), then each new job's detail page | It picks out the recruiter and the apply-to email, sorts the address into person, ATS inbox or shared inbox, and drafts an email. |
+| **Dice** | 20 min ± jitter, active hours | Saved searches (RSC), then each new job's detail page | It scores the job and stores the apply link (Easy Apply or the company site). |
 | **JobRight** | hour | The Recommended list (JSON API) | Dice posts in it go to the Dice flow. The rest are scored and appear with their apply link. |
-| **Indeed** | hour, 5 searches per run in turn | Search results, then the job page of each new card that passes the filters | It scores the job and stores the apply link (Indeed Apply or the company site). Indeed jobs are never emailed. |
+| **Indeed** | hour, 5 searches per run in turn | Search results, then the job page of each new card that passes the filters | It scores the job and stores the apply link (Indeed Apply or the company site). |
+| **LinkedIn** | hour, active hours | The public, signed-out job search and job pages, read by the server with no account | It scores the job and stores the apply link. |
 
 Every job goes through the same rules (`lib/leads.js`, `lib/dice.js`):
 - the title must match the include list and not the exclude list;
@@ -39,7 +39,7 @@ Every job goes through the same rules (`lib/leads.js`, `lib/dice.js`):
 Location is sorted three ways by `placeFit`:
 - `remote`: remote anywhere in the US;
 - `local`: one of your nearby towns, checked as whole words and with a check against other states, so "Kent, OH" doesn't count as Kent, WA;
-- `move`: any place in your relocation states. The email then offers to relocate there.
+- `move`: any place in your relocation states.
 
 Each job then gets a fit score from 0 to 100, built from title, skills overlap, pay, employment type and boost keywords.
 
@@ -55,26 +55,12 @@ Each job then gets a fit score from 0 to 100, built from title, skills overlap, 
   - Searches rotate in batches, so one run never sends a burst.
   - An HTTP 429 means wait and retry with backoff: 2 h, then 4 h, then stop.
   - A sign-in wall, a challenge page or a bot flag stops that site until you press Run. It never tries to get around a challenge.
-- **One email per role.** When several agencies post the same role, the posts are clustered and only one contact is picked:
+- **One row per role.** When several agencies post the same role, the posts are clustered into one:
   - a cluster needs the same core title (with level and work-mode words removed);
-  - and either the same end client, or description shingles with Jaccard similarity ≥ 0.6;
-  - each recruiter also has a 14-day cooldown.
-- **Guarded email.** **Review** is the default: nothing is sent until you approve it. **Auto** sends only when every guard passes:
-  - the fit score is high enough;
-  - the address was published in the posting;
-  - W2 terms;
-  - the post wins its cluster;
-  - the recruiter is outside the cooldown;
-  - the daily cap is not reached, it is a weekday within business hours, and the random spacing has passed.
-
-  Safety around sending:
-  - A bounce spike or a Gmail auth error pauses sending.
-  - A send whose outcome is unknown is never retried.
-  - Headers are checked against injection.
-  - Templates claim only skills listed in `mail.claim_skills`.
-- **Local server hardening.** The server sends no CORS headers. It refuses writes from other origins, and it checks the Host header against DNS rebinding. The Gmail token is stored `chmod 600` and never reaches the browser.
+  - and either the same end client, or description shingles with Jaccard similarity ≥ 0.6.
+- **Local server hardening.** The server sends no CORS headers. It refuses writes from other origins, and it checks the Host header against DNS rebinding.
 - **One SQLite file, two processes.** The HTTP server and the MCP server share `node:sqlite` in WAL mode. Schema changes are versioned migrations (`PRAGMA user_version`).
-- **Zero dependencies, 104 tests.** The tests use `node:test`, with a fake Gmail and a throwaway database.
+- **Zero dependencies, 104 tests.** The tests use `node:test`, with saved-response fixtures and a throwaway database.
 
 ## Quick start
 
@@ -92,23 +78,18 @@ npm start                                           # http://127.0.0.1:8787  (/r
 3. Click **Load unpacked** and pick `extension/`.
 4. Open dice.com, jobright.ai or indeed.com while signed in, then open the side panel from the toolbar.
 
-**Gmail (optional):** open **/settings → Gmail** and follow the checklist ([`docs/GMAIL-SETUP.md`](docs/GMAIL-SETUP.md) has the same steps). You create your own OAuth client, and nothing is sent until you approve it in the panel.
-
 **Claude Code:** register `npm run mcp` as a stdio MCP server. Its tools are all read-only:
 
 | Tool | Returns |
 |---|---|
-| `pipeline_status` | Jobs by stage and source, people, outreach waiting for approval, excluded companies and caps |
+| `pipeline_status` | Jobs by stage and source, excluded companies and limits |
 | `jobs_list` | Jobs, filtered by status, source, query or minimum fit score |
-| `job_get` | One job with its listings, people, outreach and events |
+| `job_get` | One job with its listings and event history |
 
 ## Configuration
 
-Edit everything at **http://127.0.0.1:8787/settings**. It also has links from the dashboard, the roles sheet and the side panel. The page has five sections:
-- **Gmail**: a setup checklist that takes the OAuth client file, plus Connect, Send test to me and Disconnect.
-- **Sending**: Review or Auto mode, pause, the daily cap, the send window and the Auto guards.
-- **You & email pitch**: shows a live preview of each email template.
-- **Job search**.
+Edit everything at **http://127.0.0.1:8787/settings**. It also has links from the dashboard, the roles sheet and the side panel. The main sections:
+- **Job search**: titles, places, pay and exclusions.
 - **Sites**: searches, schedule and pacing.
 
 Every save is checked first, and nothing is written if any field is wrong. The previous file is copied to `data/config-backups/` (the last 20 are kept), and each site picks up the change on its next run.
@@ -117,14 +98,11 @@ The settings live in `config/targeting.json`, which is git-ignored. Without it, 
 
 | Key | What it controls |
 |---|---|
-| `candidate` | Name, email, résumé path, and `on_resume`: the employers and schools a referral opener may mention |
+| `candidate` | Name and résumé path |
 | `titles` | Include, exclude and "loose domain" title lists |
 | `locations` | `metros` (nearby towns), `remote`, `relocation_states` |
 | `pay`, `exclude`, `boost` | Pay floors and targets, excluded companies, clearance words, boost keywords |
-| `dice`, `indeed`, `jobright` | Searches, extra locations, page limits, pacing, active hours |
-| `mail` | Caps, send window, spacing, cooldown, Auto rules, `exclude_posters`, signature, `claim_skills`, `pitch` |
-
-`mail.pitch` holds every fact about the candidate that appears in an email or a LinkedIn note: role, intro, credential, work status, notice period, and `note_intro` / `note_intro_shared` for connection notes. The code adds only facts about the job. A referral opener ("we've both worked at …", "fellow … alum") names only what `candidate.on_resume` lists, so an older employer that a job board still knows about, but your résumé leaves out, is never claimed.
+| `dice`, `indeed`, `jobright`, `linkedin_jobs` | Searches, extra locations, page limits, pacing, active hours |
 
 ## Layout
 
@@ -132,17 +110,15 @@ The settings live in `config/targeting.json`, which is git-ignored. Without it, 
 |---|---|
 | `extension/` | MV3 extension: `background.js` (alarms, runs, auto-reload), `dice-agent.js`, `indeed-agent.js`, `harvester.js` (JobRight), `sidepanel.*`, `autoskip.js` |
 | `server/` | HTTP API, dashboard, roles sheet and settings page |
-| `lib/` | Parsers, stores, scoring (`leads.js`), clustering, mail templates, `mailer.js`, `gmail.js`, `email-finder.js`, `settings.js`, migrations |
+| `lib/` | Parsers, stores, scoring (`leads.js`), clustering, `settings.js`, migrations |
 | `mcp/` | MCP server (JSON-RPC 2.0 over stdio) |
 | `config/targeting.example.json` | Example config, also the one the tests run on |
-| `docs/` | Reverse-engineering notes for Dice, Indeed and JobRight, and the Gmail setup |
+| `docs/` | Reverse-engineering notes for Dice, Indeed, JobRight and LinkedIn's public job pages |
 | `test/` | `node:test` suites and fixtures |
 
 ## Responsible use
 
 The site adapters call undocumented endpoints with your own session. They run at human pace and stop when a site pushes back. Job boards' terms may restrict automated access, so read them and keep the pacing conservative.
-
-Emails go only to addresses published in the posting. A guessed address is marked as guessed and is never sent automatically.
 
 ## License
 

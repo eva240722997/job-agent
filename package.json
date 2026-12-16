@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Job-search agent: a Chrome extension finds matching roles on Dice, JobRight and Indeed, a local server scores and stores them in SQLite, and recruiter emails go out through the Gmail API after review. MCP server for Claude Code. Zero dependencies.",
+  "description": "Job-search agent: a Chrome extension finds matching roles on Dice, JobRight and Indeed, and a local server scores and stores them in SQLite with LinkedIn's public job pages. MCP server for Claude Code. Zero dependencies.",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/server.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch server/server.js",
