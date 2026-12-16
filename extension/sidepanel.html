@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Agent · Dice</title>
+<style>
+  :root {
+    --bg: #f7f7f8; --card: #fff; --ink: #18181b; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #5b21b6; --accent-soft: #ede9fe; --good: #047857; --good-soft: #d1fae5;
+    --warn: #b45309; --warn-soft: #fef3c7; --bad: #b91c1c; --bad-soft: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 12px 8px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .grow { flex: 1; min-width: 0; }
+  h1 { font-size: 14px; margin: 0; font-weight: 650; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--muted); white-space: nowrap; }
+  .pill.ok { background: var(--good-soft); color: var(--good); }
+  .pill.busy { background: var(--accent-soft); color: var(--accent); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  button { font: inherit; font-size: 12px; border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 4px 9px; cursor: pointer; color: var(--ink); }
+  button:hover { border-color: #c4c4cc; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .msg { margin-top: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .banner { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--bad-soft); color: var(--bad); font-size: 12px; display: none; }
+  .banner.show { display: block; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+  .kpi { background: var(--bg); border-radius: 6px; padding: 5px 6px; text-align: center; }
+  .kpi b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 10.5px; color: var(--muted); }
+  .mode { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+  .mode label { display: flex; gap: 4px; align-items: center; }
+  .tabs { display: flex; gap: 4px; margin-top: 8px; overflow-x: auto; }
+  .tab { border: 0; background: transparent; padding: 5px 8px; border-radius: 6px; color: var(--muted); white-space: nowrap; }
+  .tab.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  main { padding: 10px 12px 40px; display: flex; flex-direction: column; gap: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+  .card.dup { border-left: 3px solid var(--warn); }
+  .top { display: flex; gap: 8px; align-items: flex-start; }
+  .score { min-width: 30px; height: 22px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .score.mid { background: var(--warn-soft); color: var(--warn); }
+  .score.na { background: var(--line); color: var(--muted); }
+  .title { font-weight: 600; color: var(--ink); text-decoration: none; cursor: pointer; }
+  .title:hover { text-decoration: underline; }
+  .ago { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+  .line { margin-top: 3px; color: #3f3f46; font-size: 12px; }
+  .muted { color: var(--muted); }
+  .tag { display: inline-block; font-size: 10.5px; padding: 0 6px; border-radius: 4px; background: var(--line); color: #3f3f46; margin-left: 4px; vertical-align: 1px; }
+  .tag.person { background: var(--good-soft); color: var(--good); }
+  .tag.ats, .tag.shared { background: var(--warn-soft); color: var(--warn); }
+  .tag.agency { background: #e0f2fe; color: #0369a1; }
+  .skills { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 3px; }
+  .skill { font-size: 10.5px; padding: 0 5px; border-radius: 4px; background: var(--good-soft); color: var(--good); }
+  .contact { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 12px; }
+  .contact a { color: var(--accent); }
+  .actions { margin-top: 7px; display: flex; gap: 5px; flex-wrap: wrap; }
+  .empty { color: var(--muted); text-align: center; padding: 30px 10px; }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .search { display: flex; gap: 6px; align-items: center; font-size: 12px; padding: 3px 0; }
+  .search .q { flex: 1; }
+  .reasons { color: var(--warn); font-size: 11.5px; margin-top: 3px; }
+  .mailbar { margin-top: 8px; padding: 7px 8px; background: var(--bg); border-radius: 8px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 3px 9px; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .confirm { margin-top: 6px; padding: 7px 9px; border-radius: 6px; background: var(--warn-soft); color: #78350f; font-size: 12px; }
+  .confirm .actions { margin-top: 6px; }
+  .bar { display: flex; gap: 6px; align-items: center; margin-bottom: 2px; }
+  .editor { margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 5px; }
+  .editor label { font-size: 11px; color: var(--muted); }
+  .editor input, .editor textarea { font: inherit; font-size: 12px; width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; background: #fff; color: var(--ink); }
+  .editor textarea { min-height: 210px; resize: vertical; line-height: 1.45; }
+  .warn { font-size: 11.5px; color: #92400e; background: var(--warn-soft); border-radius: 5px; padding: 3px 7px; }
+  .err { font-size: 11.5px; color: var(--bad); background: var(--bad-soft); border-radius: 5px; padding: 3px 7px; }
+  .ok { font-size: 12px; color: var(--good); }
+  .finder { margin-top: 6px; font-size: 12px; }
+  .finder a { color: var(--accent); display: block; margin-top: 2px; }
+  .tag.guess { background: var(--bad-soft); color: var(--bad); }
+  .tag.other { background: #e0f2fe; color: #0369a1; }
+  .tag.quick { background: var(--good-soft); color: var(--good); }
+  .tag.account { background: var(--warn-soft); color: var(--warn); }
+  .tag.jr { background: #e6f7f0; color: #0a7d4f; margin-left: 0; margin-right: 4px; }
+  .tag.in { background: #e8effd; color: #2557d6; margin-left: 0; margin-right: 4px; }
+  .jrtools iframe { width: 100%; height: 600px; border: 1px solid var(--line); border-radius: 6px; margin-top: 6px; }
+  .jrbar { margin-top: 6px; gap: 6px; }
+  .jrbar .msg { margin-top: 0; }
+  .jrbar button { padding: 2px 8px; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1 class="grow">Job Agent</h1>
+    <span id="pill" class="pill">…</span>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="run" class="primary">Run now</button>
+    <button id="toggle">Pause</button>
+    <span class="grow"></span>
+    <button id="sheet" title="Open the roles sheet on your Mac">Roles sheet ↗</button>
+    <button id="settings" title="Gmail, sending, your pitch, searches">Settings ↗</button>
+  </div>
+  <div id="msg" class="msg">Loading…</div>
+  <div class="row jrbar" data-site="jobright">
+    <span class="tag jr" title="Your JobRight Recommended list, read once an hour">JobRight</span>
+    <span class="msg grow">…</span>
+    <button data-run>Run</button>
+    <button data-toggle>Pause</button>
+  </div>
+  <div class="row jrbar" data-site="indeed">
+    <span class="tag in" title="Indeed searches (Seattle 25 mi, last 3 days), once an hour">Indeed</span>
+    <span class="msg grow">…</span>
+    <button data-run>Run</button>
+    <button data-toggle>Pause</button>
+  </div>
+  <div id="banner" class="banner"></div>
+  <div class="kpis">
+    <div class="kpi"><b id="k-pulled">–</b><span>pulled</span></div>
+    <div class="kpi"><b id="k-matched">–</b><span>matched</span></div>
+    <div class="kpi"><b id="k-email">–</b><span>with email</span></div>
+    <div class="kpi"><b id="k-sent">–</b><span>emailed</span></div>
+    <div class="kpi"><b id="k-replies">–</b><span>replies</span></div>
+  </div>
+  <div class="mailbar">
+    <div class="row">
+      <span id="gmail" class="pill">Gmail…</span>
+      <span class="grow"></span>
+      <span class="seg" title="Review: you approve every email. Auto: it also sends on its own to matches that pass every check."><button data-mode="review">Review</button><button data-mode="auto">Auto</button></span>
+      <button id="mailpause">Pause sending</button>
+    </div>
+    <div id="mailmsg" class="msg"></div>
+    <div id="autoconfirm" class="confirm" hidden></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="list"><div class="empty">Loading…</div></main>
+<div style="padding:0 12px 16px">
+  <details id="searches-box">
+    <summary>Saved searches</summary>
+    <div id="searches"></div>
+    <div class="muted" style="font-size:11.5px;margin-top:4px">Edit the list in job-agent/config/targeting.json → dice.searches (Indeed: indeed.searches).</div>
+  </details>
+  <details id="jrtools" class="jrtools">
+    <summary>JobRight tools: Auto-Skip, Applied sync</summary>
+    <iframe title="JobRight tools" data-src="popup.html"></iframe>
+  </details>
+</div>
+<script src="sidepanel.js"></script>
+</body>
+</html>

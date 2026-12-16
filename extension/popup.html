@@ -1,0 +1,146 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>JobRight Assistant</title>
+<style>
+  :root{--bg:#0e1116;--panel:#161b22;--line:#2a3240;--fg:#e6edf3;--dim:#8b949e;--accent:#00f0a0;--blue:#58a6ff;--bad:#f85149}
+  *{box-sizing:border-box}
+  body{width:360px;margin:0;padding:0;background:var(--bg);color:var(--fg);
+       font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:8px;padding:12px 14px 0}
+  h1{font-size:14px;margin:0}
+  #dot{width:8px;height:8px;border-radius:50%;background:#bbb;display:inline-block}
+  nav{display:flex;gap:4px;padding:10px 14px 0;border-bottom:1px solid var(--line)}
+  nav button{background:none;border:1px solid transparent;border-bottom:none;color:var(--dim);
+             padding:7px 13px;border-radius:7px 7px 0 0;cursor:pointer;font:inherit}
+  nav button.on{color:var(--fg);background:var(--panel);border-color:var(--line);margin-bottom:-1px}
+  section{display:none;padding:12px 14px 14px}
+  section.on{display:block}
+  label.cap{display:block;color:var(--dim);font-size:10px;text-transform:uppercase;letter-spacing:.4px;margin:9px 0 3px}
+  input[type=text],input[type=number],select,textarea{width:100%;background:var(--panel);color:var(--fg);
+       border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+  textarea{height:62px;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+  button.act{padding:8px;border-radius:7px;border:1px solid var(--line);background:var(--panel);
+             color:var(--fg);font:inherit;cursor:pointer}
+  button.act:hover{border-color:var(--accent)}
+  button.primary{width:100%;margin-top:12px;padding:9px;border-radius:7px;border:1px solid var(--accent);
+         background:var(--accent);color:#05130d;font-weight:600;font-size:13px;cursor:pointer}
+  button.primary:disabled{opacity:.55;cursor:default}
+  .switch{position:relative;width:36px;height:20px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#39404d;border-radius:20px;transition:.2s;cursor:pointer}
+  .slider:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--accent)}
+  .switch input:checked + .slider:before{transform:translateX(16px)}
+  .box{margin-top:11px;padding:9px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+  .nums{display:flex;gap:10px;margin-top:7px;color:var(--dim);font-size:11px;flex-wrap:wrap}
+  .nums b{color:var(--fg)}
+  #err{color:var(--bad);font-size:12px;margin-top:5px;display:none;white-space:pre-wrap}
+  .hint{color:var(--dim);font-size:11px;margin-top:5px}
+  a{color:var(--accent);font-size:12px;display:inline-block;margin-top:9px}
+  .stat{display:flex;justify-content:space-between;align-items:center}
+  .stat b{font-size:20px;color:var(--accent)}
+  ul{list-style:none;padding:0;margin:8px 0 0;max-height:140px;overflow:auto}
+  li{padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}
+  li .t{color:var(--dim);font-size:10px}
+  details{margin-top:10px}
+  summary{cursor:pointer;color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+  <header><h1>JobRight Assistant</h1><span id="dot"></span></header>
+  <nav>
+    <button data-tab="harvest" class="on">Harvest</button>
+    <button data-tab="autoskip">Auto-Skip</button>
+  </nav>
+
+  <!-- ------------------------------------------------------------ harvest -->
+  <section id="s-harvest" class="on">
+    <label class="cap">Server</label>
+    <input id="serverUrl" type="text" placeholder="http://127.0.0.1:8787">
+
+    <div class="grid">
+      <div>
+        <label class="cap">List</label>
+        <select id="sourceList"><option value="applied">Applied</option><option value="liked">Liked</option></select>
+      </div>
+      <div>
+        <label class="cap">Email lookups</label>
+        <input id="emailLimit" type="number" min="0" max="500" step="5">
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label class="cap">Delay (ms)</label>
+        <input id="delayMs" type="number" min="200" max="10000" step="100">
+      </div>
+      <div>
+        <label class="cap">Template</label>
+        <select id="template">
+          <option value="referral">Referral (JobRight)</option>
+          <option value="concise">Short note</option>
+          <option value="alum">Alum angle</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row"><span>Generate drafts after sync</span>
+      <label class="switch"><input type="checkbox" id="autoDrafts"><span class="slider"></span></label></div>
+    <div class="hint">Each email lookup spends JobRight credits — the limit caps one run.</div>
+
+    <button class="primary" id="go">Sync now</button>
+
+    <div class="box">
+      <div id="msg">Idle.</div>
+      <div class="nums">
+        <span>jobs <b id="n-scan">0</b></span>
+        <span>looked up <b id="n-look">0</b></span>
+        <span>emails <b id="n-mail">0</b></span>
+        <span>drafts <b id="n-draft">0</b></span>
+      </div>
+      <div id="err"></div>
+    </div>
+    <a id="dash" href="#" target="_blank">Open review dashboard →</a>
+  </section>
+
+  <!-- ----------------------------------------------------------- autoskip -->
+  <section id="s-autoskip">
+    <div class="row"><span>Enabled</span>
+      <label class="switch"><input type="checkbox" id="skipEnabled"><span class="slider"></span></label></div>
+    <div class="row"><span>Check every</span>
+      <span style="display:flex;align-items:center;gap:5px"><input type="number" id="skipInterval" min="1" max="120" step="1" style="width:64px"> s</span></div>
+    <div class="row"><span>Auto-accept confirm dialog</span>
+      <label class="switch"><input type="checkbox" id="skipAutoConfirm"><span class="slider"></span></label></div>
+    <div class="row"><span>Show status pill on page</span>
+      <label class="switch"><input type="checkbox" id="skipShowBadge"><span class="slider"></span></label></div>
+
+    <div class="box stat"><span>Jobs skipped</span><b id="skipCount">0</b></div>
+
+    <div class="row">
+      <span class="hint" id="skipStatus" style="margin:0">—</span>
+      <span style="display:flex;gap:6px">
+        <button class="act" id="checkNow">Check now</button>
+        <button class="act" id="resetSkip">Reset</button>
+      </span>
+    </div>
+
+    <details>
+      <summary>Trigger phrases (one per line)</summary>
+      <textarea id="skipPhrases"></textarea>
+      <div class="hint">A job is skipped when the active task card contains any of these, or shows an "Apply Now" + "I've applied" button pair.</div>
+      <button class="act" id="savePhrases" style="margin-top:6px">Save phrases</button>
+    </details>
+
+    <details open>
+      <summary>Recent activity</summary>
+      <ul id="skipLog"></ul>
+    </details>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

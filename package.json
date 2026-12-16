@@ -1,0 +1,17 @@
+{
+  "name": "job-agent",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Job-search agent: a Chrome extension finds matching roles on Dice, JobRight and Indeed, a local server scores and stores them in SQLite, and recruiter emails go out through the Gmail API after review. MCP server for Claude Code. Zero dependencies.",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/server.js",
+    "mcp": "node --disable-warning=ExperimentalWarning mcp/server.js",
+    "test": "JOB_AGENT_CONFIG=config/targeting.example.json node --disable-warning=ExperimentalWarning --test \"test/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT"
+}

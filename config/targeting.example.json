@@ -1,0 +1,563 @@
+{
+  "_readme": "Example config. Copy it to config/targeting.json (git-ignored) and make it yours: that file holds your name, email, pitch and pay. The agent re-reads it when it changes.",
+  "candidate": {
+    "name": "Alex Doe",
+    "email": "alex.doe@example.com",
+    "linkedin": "https://www.linkedin.com/in/your-profile",
+    "resume": "resume.pdf",
+    "answers": "profile.md",
+    "on_resume": {
+      "employers": [
+        "Contoso"
+      ],
+      "schools": [
+        "Northwind University"
+      ],
+      "short": {
+        "Northwind University": "NU"
+      }
+    }
+  },
+  "titles": {
+    "include": [
+      "cloud engineer",
+      "cloud infrastructure engineer",
+      "infrastructure engineer",
+      "ai infrastructure engineer",
+      "ml infrastructure engineer",
+      "llm platform engineer",
+      "ml platform engineer",
+      "mlops engineer",
+      "ai platform engineer",
+      "site reliability engineer",
+      "sre",
+      "platform engineer",
+      "devops engineer",
+      "production engineer",
+      "systems engineer",
+      "cloud support engineer",
+      "cloud operations engineer",
+      "cloud ops engineer",
+      "devsecops engineer",
+      "kubernetes engineer",
+      "aws engineer",
+      "azure engineer",
+      "reliability engineer"
+    ],
+    "exclude": [
+      "intern",
+      "internship",
+      "sales",
+      "account executive",
+      "recruiter",
+      "engineering manager",
+      "director",
+      "help desk",
+      "desktop support",
+      "data center technician"
+    ],
+    "loose_domains": [
+      "cloud",
+      "devops",
+      "sre",
+      "platform",
+      "infrastructure",
+      "kubernetes",
+      "aws",
+      "azure",
+      "gcp",
+      "reliability",
+      "terraform",
+      "mlops"
+    ]
+  },
+  "locations": {
+    "metros": [
+      "seattle",
+      "bellevue",
+      "redmond",
+      "kirkland",
+      "bothell",
+      "everett",
+      "lynnwood",
+      "renton",
+      "tukwila",
+      "issaquah",
+      "tacoma",
+      "puget sound",
+      "kent",
+      "auburn",
+      "federal way",
+      "burien",
+      "seatac",
+      "des moines",
+      "normandy park",
+      "shoreline",
+      "edmonds",
+      "mountlake terrace",
+      "lake forest park",
+      "kenmore",
+      "mill creek",
+      "mukilteo",
+      "marysville",
+      "lake stevens",
+      "snohomish",
+      "monroe",
+      "arlington",
+      "woodinville",
+      "duvall",
+      "sammamish",
+      "mercer island",
+      "newcastle",
+      "snoqualmie",
+      "north bend",
+      "maple valley",
+      "covington",
+      "black diamond",
+      "enumclaw",
+      "puyallup",
+      "sumner",
+      "fife",
+      "lakewood",
+      "university place",
+      "spanaway",
+      "gig harbor",
+      "dupont",
+      "bremerton",
+      "silverdale",
+      "port orchard",
+      "poulsbo",
+      "bainbridge island",
+      "olympia",
+      "lacey",
+      "tumwater"
+    ],
+    "remote": "us",
+    "relocation_states": [
+      "WA",
+      "OR",
+      "CA"
+    ]
+  },
+  "employment": [
+    "full_time",
+    "contract_w2",
+    "contract_to_hire_w2"
+  ],
+  "pay": {
+    "salary_floor": 130000,
+    "salary_target": 160000,
+    "hourly_floor": 60,
+    "hourly_target": 80
+  },
+  "exclude": {
+    "companies": [
+      "Initech",
+      "Globex Corp",
+      "Acme Software"
+    ],
+    "no_contact_companies": [],
+    "skip_clearance": true,
+    "clearance_keywords": [
+      "security clearance",
+      "active clearance",
+      "clearance required",
+      "ts/sci",
+      "top secret",
+      "secret clearance",
+      "polygraph",
+      "dod clearance"
+    ],
+    "max_age_days": 14
+  },
+  "boost": {
+    "keywords": [
+      "ai infrastructure",
+      "llm",
+      "mcp",
+      "agent",
+      "agentic",
+      "rag",
+      "mlops",
+      "gpu",
+      "inference",
+      "kubernetes",
+      "terraform",
+      "oci"
+    ],
+    "relationships": [
+      "previous_company",
+      "school"
+    ]
+  },
+  "shortlist": {
+    "per_day": 10,
+    "min_fit_score": 60
+  },
+  "caps": {
+    "jobright_email_lookups_per_day": 10,
+    "linkedin_invites_per_day": 20,
+    "linkedin_invites_per_week": 80,
+    "linkedin_messages_per_day": 15,
+    "emails_per_day": 20
+  },
+  "skills": [
+    "aws",
+    "oci",
+    "oracle cloud",
+    "azure",
+    "gcp",
+    "terraform",
+    "kubernetes",
+    "eks",
+    "oke",
+    "aks",
+    "docker",
+    "containers",
+    "helm",
+    "jenkins",
+    "github actions",
+    "gitlab",
+    "ci/cd",
+    "ansible",
+    "puppet",
+    "chef",
+    "python",
+    "bash",
+    "shell",
+    "powershell",
+    "linux",
+    "git",
+    "iam",
+    "vault",
+    "networking",
+    "tcp/ip",
+    "vpn",
+    "dns",
+    "load balancer",
+    "cloudwatch",
+    "splunk",
+    "prometheus",
+    "grafana",
+    "datadog",
+    "observability",
+    "monitoring",
+    "sre",
+    "slo",
+    "incident",
+    "on-call",
+    "automation",
+    "infrastructure as code",
+    "iac",
+    "serverless",
+    "lambda",
+    "ecs",
+    "fargate",
+    "llm",
+    "rag",
+    "mcp",
+    "ai agents",
+    "mlops",
+    "sql",
+    "mysql"
+  ],
+  "jobright": {
+    "enabled": true,
+    "poll_minutes": 60,
+    "jitter_minutes": 10,
+    "max_pages": 20,
+    "page_delay_ms": [
+      1500,
+      3000
+    ]
+  },
+  "indeed": {
+    "enabled": true,
+    "searches": [
+      {
+        "name": "Cloud Engineer",
+        "query": "cloud engineer"
+      },
+      {
+        "name": "SRE",
+        "query": "site reliability engineer"
+      },
+      {
+        "name": "Platform Engineer",
+        "query": "platform engineer"
+      },
+      {
+        "name": "DevOps Engineer",
+        "query": "devops engineer"
+      },
+      {
+        "name": "AI Infrastructure",
+        "query": "AI infrastructure engineer"
+      }
+    ],
+    "location": "Seattle, WA",
+    "radius": 50,
+    "extra_locations": [
+      {
+        "name": "Remote",
+        "location": "Remote",
+        "fromage": 1,
+        "max_pages": 2
+      },
+      {
+        "name": "CA",
+        "location": "California",
+        "fromage": 3,
+        "max_pages": 2
+      }
+    ],
+    "fromage": 3,
+    "max_age_hours": 72,
+    "max_pages": 2,
+    "searches_per_run": 5,
+    "poll_minutes": 60,
+    "jitter_minutes": 10,
+    "rate_limit_wait_minutes": 120,
+    "page_delay_ms": [
+      10000,
+      20000
+    ],
+    "detail_delay_ms": [
+      8000,
+      15000
+    ],
+    "max_details_per_tick": 20
+  },
+  "dice": {
+    "searches": [
+      {
+        "name": "Cloud Engineer",
+        "query": "cloud engineer",
+        "location": "Seattle, WA, USA"
+      },
+      {
+        "name": "SRE",
+        "query": "site reliability engineer",
+        "location": "Seattle, WA, USA"
+      },
+      {
+        "name": "Platform Engineer",
+        "query": "platform engineer",
+        "location": "Seattle, WA, USA"
+      },
+      {
+        "name": "DevOps Engineer",
+        "query": "devops engineer",
+        "location": "Seattle, WA, USA"
+      },
+      {
+        "name": "AI Infrastructure",
+        "query": "AI infrastructure engineer",
+        "location": "Seattle, WA, USA"
+      }
+    ],
+    "extra_locations": [
+      {
+        "name": "CA",
+        "location": "California, USA",
+        "posted": "ONE",
+        "max_pages": 2
+      },
+      {
+        "name": "OR",
+        "location": "Oregon, USA",
+        "posted": "ONE",
+        "max_pages": 1
+      }
+    ],
+    "radius": 50,
+    "posted": "THREE",
+    "max_pages": 5,
+    "poll_minutes": 20,
+    "jitter_minutes": 5,
+    "active_hours": [
+      7,
+      21
+    ],
+    "detail_delay_ms": [
+      2000,
+      5000
+    ],
+    "max_details_per_tick": 40,
+    "ats_email_domains": [
+      "ceipalsubsrouting.com",
+      "ceipalresumeinbox.com",
+      "ceipal.com",
+      "oorwin.ai",
+      "jobdiva.com",
+      "bullhornmail.com",
+      "recruitcrm.io",
+      "zohorecruit.com",
+      "jazzhr.com",
+      "applytojob.com",
+      "greenhouse.io",
+      "lever.co",
+      "workablemail.com",
+      "smartrecruiters.com",
+      "icims.com",
+      "myworkday.com",
+      "talentlyft.com",
+      "manatal.com"
+    ],
+    "shared_email_prefixes": [
+      "jobs",
+      "job",
+      "careers",
+      "career",
+      "hr",
+      "resumes",
+      "resume",
+      "recruiting",
+      "recruitment",
+      "recruiter",
+      "talent",
+      "info",
+      "apply",
+      "hiring",
+      "staffing",
+      "submissions",
+      "jobpostings"
+    ]
+  },
+  "mail": {
+    "daily_cap": 20,
+    "hard_max": 40,
+    "send_days": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "send_hours": [
+      8,
+      17
+    ],
+    "timezone": "America/Los_Angeles",
+    "spacing_minutes": [
+      3,
+      8
+    ],
+    "recruiter_cooldown_days": 14,
+    "auto_min_score": 70,
+    "auto_email_kinds": [
+      "person",
+      "ats"
+    ],
+    "auto_max_age_days": 3,
+    "exclude_posters": [
+      "examplestaffing"
+    ],
+    "resume_filename": "Alex_Doe_Resume.pdf",
+    "reply_check_minutes": 10,
+    "bounce_pause": {
+      "window": 20,
+      "max_rate": 0.05,
+      "min_bounces": 2
+    },
+    "signature": [
+      "Alex Doe",
+      "alex.doe@example.com"
+    ],
+    "pitch": {
+      "role": "Cloud Engineer",
+      "intro": "I'm a Cloud Engineer with five years of experience running production infrastructure on AWS and Kubernetes.",
+      "intro_short": "I'm a Cloud Engineer with five years of production AWS and Kubernetes experience.",
+      "credential": "AWS Certified Solutions Architect - Associate",
+      "default_skills": "Day to day I work with Terraform, Kubernetes and AWS.",
+      "status": "I'm authorized to work in the U.S. (no sponsorship needed)",
+      "status_short": "Authorized to work in the U.S., no sponsorship required",
+      "notice": "two weeks' notice",
+      "note_intro": "I'm a cloud engineer, ex-Contoso SRE.",
+      "note_intro_shared": "I'm a cloud engineer working with AWS and Kubernetes."
+    },
+    "claim_skills": [
+      "aws",
+      "oci",
+      "oracle cloud",
+      "azure",
+      "gcp",
+      "terraform",
+      "kubernetes",
+      "eks",
+      "oke",
+      "docker",
+      "containers",
+      "jenkins",
+      "ci/cd",
+      "ansible",
+      "puppet",
+      "chef",
+      "python",
+      "bash",
+      "shell",
+      "powershell",
+      "linux",
+      "git",
+      "iam",
+      "vault",
+      "networking",
+      "tcp/ip",
+      "vpn",
+      "load balancer",
+      "cloudwatch",
+      "splunk",
+      "observability",
+      "monitoring",
+      "sre",
+      "slo",
+      "incident",
+      "on-call",
+      "automation",
+      "infrastructure as code",
+      "iac",
+      "serverless",
+      "ecs",
+      "fargate",
+      "llm",
+      "rag",
+      "mcp",
+      "ai agents",
+      "mlops",
+      "sql",
+      "mysql"
+    ],
+    "_notes": "claim_skills = skills on your résumé that a template may name. Keep anything you can't back up out of this list: the templates never claim a skill that isn't here. exclude_posters = staffing firms never emailed in Auto mode (a warning in Review)."
+  },
+  "linkedin_jobs": {
+    "enabled": false,
+    "easy_apply_only": true,
+    "places": [
+      {
+        "name": "Seattle",
+        "location": "Seattle, Washington, United States",
+        "distance": 50
+      },
+      {
+        "name": "Remote",
+        "location": "United States",
+        "workplace": "remote"
+      }
+    ],
+    "posted_hours": 24,
+    "max_pages": 2,
+    "searches_per_run": 4,
+    "poll_minutes": 60,
+    "jitter_minutes": 10,
+    "page_delay_ms": [
+      6000,
+      12000
+    ],
+    "detail_delay_ms": [
+      40000,
+      80000
+    ],
+    "max_details_per_run": 6,
+    "rate_limit_wait_minutes": 120
+  }
+}

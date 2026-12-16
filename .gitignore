@@ -1,0 +1,22 @@
+# Your own data and settings: never committed
+data/
+config/targeting.json
+*.db
+*.db-shm
+*.db-wal
+*.pdf
+profile.md
+.env
+.env.*
+*.pem
+gmail-*.json
+
+# Private planning notes
+DESIGN.md
+docs/DICE-AGENT.md
+
+node_modules/
+.DS_Store
+
+# Google OAuth client downloads (the app keeps its own copy in data/)
+client_secret_*.json

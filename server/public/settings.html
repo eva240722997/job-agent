@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · Job Agent</title>
+<style>
+  :root {
+    --bg: #f6f6f7; --paper: #fff; --ink: #18181b; --muted: #6b7280; --grid: #e4e4e7; --head: #f4f4f5;
+    --accent: #5b21b6; --accent-soft: #ede9fe; --good: #047857; --good-soft: #d1fae5;
+    --warn: #b45309; --warn-soft: #fef3c7; --bad: #b91c1c; --bad-soft: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 14px 18px 10px; background: var(--paper); border-bottom: 1px solid var(--grid); position: sticky; top: 0; z-index: 5; }
+  h1 { margin: 0; font-size: 17px; font-weight: 650; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  h1 .links { font-size: 12.5px; font-weight: 400; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .jump { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .jump a { font-size: 12px; padding: 2px 9px; border: 1px solid var(--grid); border-radius: 12px; background: #fff; }
+  main { max-width: 1040px; margin: 0 auto; padding: 14px 18px 80px; }
+  details.sec { background: var(--paper); border: 1px solid var(--grid); border-radius: 10px; margin-bottom: 12px; }
+  details.sec > summary { cursor: pointer; padding: 11px 14px; font-size: 14px; font-weight: 650; list-style: none; display: flex; gap: 10px; align-items: center; }
+  details.sec > summary::before { content: '▸'; color: var(--muted); transition: transform .1s; }
+  details.sec[open] > summary::before { transform: rotate(90deg); }
+  details.sec > summary .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .body { padding: 4px 14px 14px; border-top: 1px solid var(--grid); }
+  h3 { font-size: 12.5px; margin: 14px 0 6px; color: #3f3f46; text-transform: uppercase; letter-spacing: .4px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
+  .f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .f.wide { grid-column: 1 / -1; }
+  .f label { font-size: 12px; font-weight: 600; color: #3f3f46; }
+  .f .help { font-size: 11.5px; color: var(--muted); }
+  .f .err { font-size: 11.5px; color: var(--bad); display: none; }
+  .f.bad .err { display: block; }
+  .f.bad input, .f.bad textarea, .f.bad select { border-color: var(--bad); background: var(--bad-soft); }
+  input[type=text], input[type=number], select, textarea { font: inherit; border: 1px solid var(--grid); border-radius: 6px; padding: 5px 8px; background: #fff; width: 100%; }
+  textarea { resize: vertical; min-height: 64px; }
+  textarea.code { font: 12px/1.4 ui-monospace, Menlo, monospace; min-height: 120px; }
+  .pair { display: flex; gap: 6px; align-items: center; }
+  .pair input { width: 50%; }
+  .checks { display: flex; gap: 10px; flex-wrap: wrap; }
+  .checks label { font-weight: 400; display: flex; gap: 4px; align-items: center; }
+  button, .btn { font: inherit; font-size: 12.5px; border: 1px solid var(--grid); background: #fff; border-radius: 6px; padding: 5px 11px; cursor: pointer; color: var(--ink); text-decoration: none; display: inline-block; }
+  button:hover, .btn:hover { border-color: #c4c4cc; text-decoration: none; }
+  button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { color: var(--bad); }
+  button:disabled, .btn.off { opacity: .45; pointer-events: none; }
+  .save { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--grid); }
+  .save .out { font-size: 12px; color: var(--muted); }
+  .save .out.ok { color: var(--good); } .save .out.bad { color: var(--bad); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .b { display: inline-block; padding: 0 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .b.ok { background: var(--good-soft); color: var(--good); }
+  .b.no { background: var(--bad-soft); color: var(--bad); }
+  .b.wait { background: var(--warn-soft); color: var(--warn); }
+  ol.check { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+  ol.check > li { border: 1px solid var(--grid); border-radius: 8px; padding: 9px 12px; }
+  ol.check .t { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+  ol.check .t .n { width: 20px; height: 20px; border-radius: 50%; background: var(--head); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  ol.check li.done .t .n { background: var(--good-soft); color: var(--good); }
+  ol.steps { margin: 8px 0 4px 18px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .muted { color: var(--muted); }
+  .note { font-size: 12px; background: var(--head); border-radius: 6px; padding: 7px 10px; margin-top: 8px; }
+  .confirm { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 9px 12px; margin-top: 8px; display: none; }
+  .previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 8px; }
+  .mail { border: 1px solid var(--grid); border-radius: 8px; background: #fbfbfc; padding: 9px 11px; }
+  .mail .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .mail .s { font-weight: 600; margin: 3px 0 6px; }
+  .mail pre { margin: 0; white-space: pre-wrap; font: 12px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; }
+  #toast { position: fixed; right: 16px; bottom: 16px; background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; display: none; max-width: 420px; z-index: 9; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Settings <span class="links"><a href="/roles">Roles sheet</a> · <a href="/">Dashboard</a></span></h1>
+  <div class="sub" id="file">Loading…</div>
+  <div class="jump"><a href="#gmail">Gmail</a><a href="#sending">Sending</a><a href="#you">You &amp; email pitch</a><a href="#search">Job search</a><a href="#sites">Sites</a></div>
+</header>
+<main>
+
+<details class="sec" id="gmail" open>
+  <summary>Gmail <span class="hint" id="gmailHint"></span></summary>
+  <div class="body">
+    <p class="muted" style="margin:10px 0 0">Recruiter emails go out from your Gmail through the Gmail API, and replies and bounces are read from the same inbox. Google needs an OAuth "client" from your own Google Cloud project. It stays on this Mac. About 5 minutes, once.</p>
+    <ol class="check">
+      <li id="ck1">
+        <div class="t"><span class="n">1</span> OAuth client <span id="ck1s"></span></div>
+        <ol class="steps" id="steps">
+          <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Create a Google Cloud project ↗</a> named <code>Job Agent</code>, signed in as <b class="who">your address</b>. Make sure it is the selected project.</li>
+          <li><a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Enable the Gmail API ↗</a></li>
+          <li><a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform ↗</a> → <b>Get started</b>: app name <code>Job Agent</code>, support email <b class="who">your address</b>, audience <b>External</b>, contact email <b class="who">your address</b>, agree, Create.</li>
+          <li><a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Audience ↗</a> → Test users → <b>Add users</b> → <b class="who">your address</b>. Then press <b>Publish app</b>; in Testing, Google signs you out every 7 days. Publishing needs no review for your own use.</li>
+          <li><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Clients ↗</a> → <b>Create client</b> → Application type <b>Desktop app</b>, name <code>Job Agent on my Mac</code> → Create → <b>Download JSON</b>.</li>
+          <li>Upload that file here: <input type="file" id="clientFile" accept=".json,application/json"> <span id="clientOut" class="muted"></span></li>
+        </ol>
+      </li>
+      <li id="ck2">
+        <div class="t"><span class="n">2</span> Connect your Gmail <span id="ck2s"></span></div>
+        <div class="row"><a class="btn primary" id="connect" href="/oauth/google/start" target="_blank" rel="noopener">Connect Gmail ↗</a>
+          <span class="muted">Pick <b class="who">your address</b>. "Google hasn't verified this app": Advanced → Go to Job Agent. It's your own app. Tick both permissions (send, read). Then come back and press <a href="#" id="recheck">Check again</a>.</span></div>
+      </li>
+      <li id="ck3">
+        <div class="t"><span class="n">3</span> The right account <span id="ck3s"></span></div>
+        <div class="muted" id="ck3t" style="margin-top:4px"></div>
+      </li>
+    </ol>
+    <div class="row">
+      <button id="testSend">Send test to me</button>
+      <span class="muted" id="testNote"></span>
+      <span style="flex:1"></span>
+      <button class="danger" id="disconnect">Disconnect Gmail</button>
+    </div>
+    <div class="note">Permissions: <code>gmail.send</code> (send) and <code>gmail.readonly</code> (spot replies and bounces in threads Job Agent started). The client file and the sign-in token stay in <code>data/</code> (chmod 600, git-ignored). To revoke: <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions ↗</a>.</div>
+  </div>
+</details>
+
+<details class="sec" id="sending" open>
+  <summary>Sending <span class="hint" id="sendHint"></span></summary>
+  <div class="body">
+    <h3>Mode</h3>
+    <div class="row">
+      <label><input type="radio" name="mode" value="review"> <b>Review</b>: nothing goes out until you approve it in the side panel</label>
+      <label><input type="radio" name="mode" value="auto"> <b>Auto</b>: it also sends matches that pass every guard below</label>
+      <span style="flex:1"></span>
+      <button id="pause">Pause sending</button>
+    </div>
+    <div class="confirm" id="autoConfirm"></div>
+    <div class="grid" data-sec="sending" style="margin-top:10px"></div>
+  </div>
+</details>
+
+<details class="sec" id="you" open>
+  <summary>You &amp; email pitch <span class="hint">every fact an email says about you comes from here</span></summary>
+  <div class="body">
+    <div class="grid" data-sec="you"></div>
+    <h3>Preview <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">· a sample job, updated as you type (not saved until you press Save)</span></h3>
+    <div class="previews" id="previews"></div>
+  </div>
+</details>
+
+<details class="sec" id="search">
+  <summary>Job search <span class="hint">titles, places, pay, exclusions, skills, scoring</span></summary>
+  <div class="body"><div class="grid" data-sec="search"></div></div>
+</details>
+
+<details class="sec" id="sites">
+  <summary>Sites <span class="hint">Dice, JobRight, Indeed: searches, schedule, pacing</span></summary>
+  <div class="body"><div class="grid" data-sec="sites"></div></div>
+</details>
+
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let S = null;        // last GET /api/settings
+let loaded = {};     // path -> value as loaded
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok && !j.errors) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, ms); }
+
+/* ------------------------------------------------------------ fields */
+const H = (t) => ({ h: t });
+const FIELDS = {
+  sending: [
+    ['mail.daily_cap', 'Emails a day', 'At most this many, Review and Auto together.'],
+    ['mail.hard_max', 'Hard max a day', 'The cap can never go above this (≤ 100).'],
+    ['mail.send_days', 'Send on'],
+    ['mail.send_hours', 'Send between (hour, 24h)', 'In the time zone below. 8 and 17 = 8am–5pm.'],
+    ['mail.timezone', 'Time zone'],
+    ['mail.spacing_minutes', 'Minutes between emails', 'A random gap in this range.'],
+    ['mail.recruiter_cooldown_days', 'Recruiter cooldown (days)', 'One email per recruiter in this many days.'],
+    ['mail.reply_check_minutes', 'Check replies every (min)'],
+    H('Auto mode guards'),
+    ['mail.auto_min_score', 'Minimum fit score'],
+    ['mail.auto_max_age_days', 'Post at most (days old)'],
+    ['mail.auto_email_kinds', 'Send to', 'person = a recruiter\'s own address; ats = an applicant-tracking inbox; shared = jobs@/hr@.'],
+    ['mail.exclude_posters', 'Never auto-email these posters', 'One per line; matched in the company, recruiter name or address. A warning in Review.', true],
+  ],
+  you: [
+    ['candidate.name', 'Name'],
+    ['candidate.email', 'Email (sends from this Gmail)'],
+    ['candidate.linkedin', 'LinkedIn URL'],
+    ['candidate.resume', 'Résumé PDF', 'Path from the job-agent folder.'],
+    ['mail.resume_filename', 'Attachment file name'],
+    ['candidate.answers', 'Screening-answers file'],
+    ['mail.signature', 'Signature lines', 'One per line. No phone number unless you want it in every email.'],
+    H('Pitch'),
+    ['mail.pitch.role', 'Role (subject line)'],
+    ['mail.pitch.notice', 'Notice period', 'e.g. two weeks\' notice'],
+    ['mail.pitch.credential', 'Credential', 'Optional.'],
+    ['mail.pitch.intro', 'Intro, recruiter email', 'Who you are, one or two sentences.', true],
+    ['mail.pitch.intro_short', 'Intro, ATS email', 'The same, plainer.', true],
+    ['mail.pitch.default_skills', 'Skills sentence', 'Used when the job names fewer than two of your skills.', true],
+    ['mail.pitch.status', 'Work status, recruiter email', 'e.g. I\'m a U.S. citizen (no sponsorship needed)', true],
+    ['mail.pitch.status_short', 'Work status, ATS email', 'e.g. U.S. citizen, no sponsorship required', true],
+  ],
+  search: [
+    H('Titles'),
+    ['titles.include', 'Titles to match', 'One per line, lower case.'],
+    ['titles.exclude', 'Titles to skip'],
+    ['titles.loose_domains', 'Loose-match words', 'A title with one of these still scores, lower.'],
+    H('Places'),
+    ['locations.metros', 'Nearby towns', 'Jobs here count as local. Remote anywhere in the US always counts.'],
+    ['locations.relocation_states', 'Would move to (states)', 'Two-letter codes, one per line. Emails then offer to relocate.'],
+    H('Pay'),
+    ['pay.salary_floor', 'Salary floor ($/yr)'], ['pay.salary_target', 'Salary target ($/yr)'],
+    ['pay.hourly_floor', 'Hourly floor ($/hr)'], ['pay.hourly_target', 'Hourly target ($/hr)'],
+    H('Exclusions'),
+    ['exclude.companies', 'Never target these companies', 'Matched across spellings ("Acme, Inc." = "Acme").'],
+    ['exclude.clearance_keywords', 'Clearance words', 'A job that says any of these is skipped.'],
+    ['exclude.max_age_days', 'Ignore posts older than (days)'],
+    H('Skills and scoring'),
+    ['skills', 'Your skills', 'Scored against each job.'],
+    ['mail.claim_skills', 'Skills an email may name', 'Only what your résumé backs up.'],
+    ['boost.keywords', 'Boost keywords'],
+    ['shortlist.min_fit_score', 'Match at fit score ≥'],
+    ['shortlist.per_day', 'Shortlist at most a day'],
+  ],
+  sites: [
+    H('Dice'),
+    ['dice.searches', 'Searches (JSON)', '[{"name", "query", "location"}]. Each also runs once per extra location.', true],
+    ['dice.extra_locations', 'Extra locations (JSON)', '[{"name", "location", "posted": ONE|THREE|SEVEN, "max_pages"}]', true],
+    ['dice.radius', 'Radius (miles)'], ['dice.posted', 'Posted within'], ['dice.max_pages', 'Pages per search'],
+    ['dice.poll_minutes', 'Every (min)'], ['dice.jitter_minutes', '± jitter (min)'],
+    ['dice.active_hours', 'Active hours (all sites)', 'Runs only between these hours, local time.'],
+    ['dice.detail_delay_ms', 'Job-page delay (ms)'], ['dice.max_details_per_tick', 'Job pages per run'],
+    H('JobRight'),
+    ['jobright.enabled', 'Read the Recommended list'], ['jobright.poll_minutes', 'Every (min)'], ['jobright.jitter_minutes', '± jitter (min)'],
+    ['jobright.max_pages', 'Pages per run'], ['jobright.page_delay_ms', 'Page delay (ms)'],
+    H('Indeed'),
+    ['indeed.enabled', 'Search Indeed'],
+    ['indeed.searches', 'Searches (JSON)', '[{"name", "query"}]', true],
+    ['indeed.extra_locations', 'Extra locations (JSON)', '[{"name", "location", "fromage", "max_pages"}]. "Remote" = nationwide remote.', true],
+    ['indeed.location', 'Location'], ['indeed.radius', 'Radius (miles)'], ['indeed.fromage', 'Posted within (days)'],
+    ['indeed.max_age_hours', 'Drop cards older than (h)'], ['indeed.max_pages', 'Pages per search'],
+    ['indeed.searches_per_run', 'Searches per run', 'They rotate, to stay under Indeed\'s rate limit.'],
+    ['indeed.poll_minutes', 'Every (min)'], ['indeed.jitter_minutes', '± jitter (min)'],
+    ['indeed.rate_limit_wait_minutes', 'After HTTP 429, wait (min)', 'Doubles on a second 429; stops after the third.'],
+    ['indeed.page_delay_ms', 'Page delay (ms)'], ['indeed.detail_delay_ms', 'Job-page delay (ms)'], ['indeed.max_details_per_tick', 'Job pages per run'],
+  ],
+};
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const ZONES = ['America/Los_Angeles', 'America/Denver', 'America/Phoenix', 'America/Chicago', 'America/New_York', 'America/Anchorage', 'Pacific/Honolulu', 'UTC'];
+
+function control(path, rule, v) {
+  const id = `f_${path.replace(/\./g, '_')}`;
+  switch (rule.type) {
+    case 'strings': return `<textarea id="${id}" data-path="${path}" rows="${Math.min(10, Math.max(3, (v || []).length + 1))}">${esc((v || []).join('\n'))}</textarea>`;
+    case 'objects': return `<textarea class="code" id="${id}" data-path="${path}" rows="${Math.min(16, 2 + (v || []).length * 1)}">${esc(fmtObjects(v || []))}</textarea>`;
+    case 'int': return `<input type="number" id="${id}" data-path="${path}" min="${rule.min}" max="${rule.max}" step="1" value="${v ?? ''}">`;
+    case 'range': return `<div class="pair"><input type="number" data-path="${path}" data-i="0" min="${rule.min}" max="${rule.max}" value="${v ? v[0] : ''}"> to <input type="number" data-path="${path}" data-i="1" min="${rule.min}" max="${rule.max}" value="${v ? v[1] : ''}"></div>`;
+    case 'ints': return `<div class="checks">${DAYS.map((d, i) => `<label><input type="checkbox" data-path="${path}" value="${i}" ${(v || []).includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div>`;
+    case 'enums': return `<div class="checks">${rule.values.map((x) => `<label><input type="checkbox" data-path="${path}" value="${x}" ${(v || []).includes(x) ? 'checked' : ''}>${x}</label>`).join('')}</div>`;
+    case 'enum': return `<select id="${id}" data-path="${path}">${rule.values.map((x) => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+    case 'bool': return `<label style="font-weight:400"><input type="checkbox" data-path="${path}" ${v ? 'checked' : ''}> on</label>`;
+    case 'timezone': return `<input type="text" id="${id}" data-path="${path}" list="zones" value="${esc(v ?? '')}"><datalist id="zones">${ZONES.map((z) => `<option>${z}</option>`).join('')}</datalist>`;
+    default: {
+      const long = (rule.max || 0) > 300;
+      return long ? `<textarea id="${id}" data-path="${path}" rows="3">${esc(v ?? '')}</textarea>`
+        : `<input type="text" id="${id}" data-path="${path}" value="${esc(v ?? '')}">`;
+    }
+  }
+}
+const fmtObjects = (arr) => (arr.length ? `[\n${arr.map((o) => `  ${JSON.stringify(o)}`).join(',\n')}\n]` : '[]');
+
+/** The value a field holds now, in the shape the API takes. */
+function valueOf(path) {
+  const els = [...document.querySelectorAll(`[data-path="${CSS.escape(path)}"]`)];
+  const rule = S.rules[path];
+  if (!els.length) return undefined;
+  switch (rule.type) {
+    case 'strings': return els[0].value.split('\n').map((x) => x.trim()).filter(Boolean);
+    case 'objects': try { return JSON.parse(els[0].value); } catch { return els[0].value; }
+    case 'int': return els[0].value === '' ? '' : Number(els[0].value);
+    case 'range': return els.map((e) => (e.value === '' ? '' : Number(e.value)));
+    case 'ints': return els.filter((e) => e.checked).map((e) => Number(e.value));
+    case 'enums': return els.filter((e) => e.checked).map((e) => e.value);
+    case 'bool': return els[0].checked;
+    default: return els[0].value.trim();
+  }
+}
+
+function renderSection(sec) {
+  const box = document.querySelector(`[data-sec="${sec}"]`);
+  box.innerHTML = FIELDS[sec].map((f) => {
+    if (f.h) return `<h3 class="f wide">${esc(f.h)}</h3>`;
+    const [path, label, help, wide] = f;
+    const rule = S.rules[path];
+    if (!rule) return '';
+    const isWide = wide || ['strings', 'objects'].includes(rule.type) && (rule.type === 'objects' || path === 'mail.exclude_posters');
+    let extra = '';
+    if (path === 'candidate.resume') extra = ` ${S.files.resume.found ? '<span class="b ok">found</span>' : '<span class="b no">not found</span>'}`;
+    if (path === 'candidate.answers' && S.files.answers.path) extra = ` ${S.files.answers.found ? '<span class="b ok">found</span>' : '<span class="b no">not found</span>'}`;
+    return `<div class="f${isWide ? ' wide' : ''}" data-field="${path}"><label>${esc(label)}${extra}</label>${control(path, rule, S.values[path])}${help ? `<div class="help">${esc(help)}</div>` : ''}<div class="err"></div></div>`;
+  }).join('');
+  box.insertAdjacentHTML('beforeend', `<div class="save f wide"><button class="primary" data-save="${sec}">Save ${esc(sec === 'you' ? 'you & pitch' : sec)}</button><button data-reset="${sec}">Undo changes</button><span class="out" data-out="${sec}"></span></div>`);
+  for (const f of FIELDS[sec]) if (!f.h && S.rules[f[0]]) loaded[f[0]] = valueOf(f[0]);
+}
+
+async function save(sec) {
+  const body = {};
+  for (const f of FIELDS[sec]) {
+    if (f.h || !S.rules[f[0]]) continue;
+    const v = valueOf(f[0]);
+    if (JSON.stringify(v) !== JSON.stringify(loaded[f[0]])) body[f[0]] = v;
+  }
+  const out = document.querySelector(`[data-out="${sec}"]`);
+  document.querySelectorAll(`[data-sec="${sec}"] .f.bad`).forEach((e) => e.classList.remove('bad'));
+  if (!Object.keys(body).length) { out.className = 'out'; out.textContent = 'No changes.'; return; }
+  const r = await api('/api/settings', 'POST', body);
+  if (!r.ok) {
+    out.className = 'out bad';
+    const errs = r.errors || {};
+    out.textContent = `Not saved: ${Object.keys(errs).length} problem${Object.keys(errs).length > 1 ? 's' : ''}.`;
+    for (const [p, msg] of Object.entries(errs)) {
+      const f = document.querySelector(`[data-field="${CSS.escape(p)}"]`);
+      if (f) { f.classList.add('bad'); f.querySelector('.err').textContent = msg; } else out.textContent += ` ${p}: ${msg}`;
+    }
+    return;
+  }
+  await load(false);
+  renderSection(sec);
+  if (sec === 'you' || sec === 'search') preview();
+  const o2 = document.querySelector(`[data-out="${sec}"]`);
+  o2.className = 'out ok';
+  o2.textContent = r.changed.length ? `Saved ${r.changed.length} change${r.changed.length > 1 ? 's' : ''} to ${r.file}${r.created ? ' (created it from the example)' : ''}. The agent picks them up on its next run.` : 'Nothing changed.';
+}
+
+/* ------------------------------------------------------------- Gmail */
+function paintGmail() {
+  const g = S.gmail;
+  const who = S.values['candidate.email'] || 'your address';
+  document.querySelectorAll('.who').forEach((e) => { e.textContent = who; });
+  const step = (id, done, label) => { $(id).classList.toggle('done', !!done); $(`${id}s`).innerHTML = label; $(id).querySelector('.n').textContent = done ? '✓' : $(id).id.slice(2); };
+  const c = g.client;
+  step('ck1', c && c.ok, c ? (c.ok ? `<span class="b ok">Desktop app client</span> <span class="muted" style="font-weight:400">${esc(c.clientId || '')}</span>` : `<span class="b no">${c.kind === 'web' ? 'Web client: needs Desktop app' : 'unreadable'}</span>`) : '<span class="b wait">not yet</span>');
+  $('steps').style.display = c && c.ok ? 'none' : '';
+  if (c && c.ok) $('ck1s').insertAdjacentHTML('beforeend', ' <a href="#" id="replaceClient" style="font-weight:400">replace</a>');
+  step('ck2', g.connected, g.connected ? `<span class="b ok">connected as ${esc(g.account || '?')}</span>` : '<span class="b wait">not connected</span>');
+  $('connect').classList.toggle('off', !(c && c.ok));
+  $('connect').textContent = g.connected ? 'Reconnect ↗' : 'Connect Gmail ↗';
+  step('ck3', g.connected && g.accountMatches, g.connected ? (g.accountMatches ? '<span class="b ok">matches</span>' : '<span class="b no">wrong account</span>') : '<span class="b wait">after step 2</span>');
+  $('ck3t').textContent = g.connected && !g.accountMatches
+    ? `Connected as ${g.account}, but your email in "You" is ${g.expectedAccount}. Sending stays off until they match: reconnect with ${g.expectedAccount}, or change your email below.`
+    : `Job Agent only sends from ${g.expectedAccount || 'the email in "You"'}; signing in with any other Google account is refused.`;
+  $('gmailHint').innerHTML = g.connected && g.accountMatches ? '<span class="b ok">ready</span>' : '<span class="b wait">set up needed</span>';
+  $('testSend').disabled = !(g.connected && g.accountMatches && g.testDraftId);
+  $('testNote').textContent = !g.connected ? 'Available once connected.' : g.testDraftId
+    ? `Sends a [TEST] copy of your newest email draft (#${g.testDraftId}) to ${g.expectedAccount} only, résumé attached.`
+    : 'Draft an email in the side panel first; the test sends a copy of it to you.';
+  $('disconnect').disabled = !g.connected;
+  // Sending
+  document.querySelectorAll('input[name=mode]').forEach((r) => { r.checked = r.value === g.mode; });
+  $('pause').textContent = g.paused ? 'Resume sending' : 'Pause sending';
+  $('sendHint').innerHTML = `${g.mode === 'auto' ? '<span class="b ok">Auto</span>' : '<span class="b wait">Review</span>'}${g.paused ? ' <span class="b no">paused</span>' : ''} · ${g.sentToday ?? 0}/${g.cap ?? 0} sent today · ${g.drafted ?? 0} drafted · ${g.queued ?? 0} queued${g.pauseReason && g.paused ? ` · ${esc(g.pauseReason)}` : ''}`;
+}
+
+$('clientFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('clientOut').textContent = 'Checking…';
+  try {
+    const r = await api('/api/settings/gmail-client', 'POST', { json: await f.text() });
+    if (!r.ok) { $('clientOut').innerHTML = `<span style="color:var(--bad)">${esc(r.error)}</span>`; return; }
+    $('clientOut').textContent = '';
+    toast('Client saved. Next: Connect Gmail.');
+    await load(false);
+  } catch (err) { $('clientOut').innerHTML = `<span style="color:var(--bad)">${esc(err.message)}</span>`; }
+  e.target.value = '';
+});
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'replaceClient') { e.preventDefault(); $('steps').style.display = ''; }
+  if (e.target.id === 'recheck') { e.preventDefault(); load(false).then(() => toast('Status refreshed.')); }
+});
+window.addEventListener('focus', () => { if (S) load(false); });
+$('testSend').addEventListener('click', async () => {
+  const id = S.gmail.testDraftId;
+  if (!id || !confirm(`Send a [TEST] copy of email #${id} to ${S.gmail.expectedAccount}? Nothing goes to the recruiter.`)) return;
+  try { const r = await api(`/api/mail/outreach/${id}/test`, 'POST', {}); toast(r.ok ? `Test sent to ${r.sentTo}. Check that inbox.` : (r.error || 'Not sent')); }
+  catch (err) { toast(err.message); }
+});
+$('disconnect').addEventListener('click', async () => {
+  if (!confirm('Disconnect Gmail? The sign-in token on this Mac is deleted and sending goes back to Review. Your OAuth client file stays.')) return;
+  await api('/api/mail/disconnect', 'POST', {});
+  toast('Disconnected.');
+  load(false);
+});
+
+/* ---------------------------------------------------- mode and pause */
+document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', async () => {
+  const g = S.gmail;
+  if (r.value === 'review') { $('autoConfirm').style.display = 'none'; await api('/api/mail/settings', 'POST', { mode: 'review' }); toast('Review mode: nothing goes out until you approve it.'); return load(false); }
+  if (!g.connected) { toast('Connect Gmail before turning on Auto.'); return paintGmail(); }
+  const v = (p) => S.values[p];
+  const box = $('autoConfirm');
+  box.innerHTML = `<b>Turn on Auto?</b> It will also email matches on its own: fit score ≥ ${v('mail.auto_min_score')}, W2 offered, the address from the post itself (${(v('mail.auto_email_kinds') || []).join(' or ')}), first poster of a role only, nobody you emailed in the last ${v('mail.recruiter_cooldown_days')} days, posts at most ${v('mail.auto_max_age_days')} days old, up to ${v('mail.daily_cap')} a day, ${(v('mail.send_days') || []).map((d) => DAYS[d]).join(' ')} ${v('mail.send_hours')[0]}:00–${v('mail.send_hours')[1]}:00 ${esc(v('mail.timezone'))}, ${v('mail.spacing_minutes')[0]}–${v('mail.spacing_minutes')[1]} minutes apart. Everything else still waits for you.
+    <div class="row"><button class="primary" id="autoOn">Turn on Auto</button><button id="autoCancel">Cancel</button></div>`;
+  box.style.display = 'block';
+  $('autoCancel').onclick = () => { box.style.display = 'none'; paintGmail(); };
+  $('autoOn').onclick = async () => {
+    try { await api('/api/mail/settings', 'POST', { mode: 'auto' }); box.style.display = 'none'; toast('Auto is on.'); } catch (err) { toast(err.message); }
+    load(false);
+  };
+}));
+$('pause').addEventListener('click', async () => { await api('/api/mail/settings', 'POST', { paused: !S.gmail.paused }); load(false); });
+
+/* ----------------------------------------------------------- preview */
+const PREVIEW_PATHS = () => FIELDS.you.filter((f) => !f.h && /^(candidate\.(name|email)|mail\.)/.test(f[0])).map((f) => f[0]).concat(['mail.claim_skills']);
+let pvT = 0;
+async function preview() {
+  const body = {};
+  for (const p of PREVIEW_PATHS()) { const v = valueOf(p); if (v !== undefined) body[p] = v; }
+  const r = await api('/api/settings/preview', 'POST', body).catch(() => null);
+  if (!r) return;
+  const card = (k, m) => `<div class="mail"><div class="k">${k}</div><div class="s">${esc(m.subject)}</div><pre>${esc(m.text)}</pre></div>`;
+  $('previews').innerHTML = card('Recruiter (person) email', r.person) + card('ATS inbox email', r.ats) + card('Recruiter email, job you\'d move for', r.relocation);
+}
+document.addEventListener('input', (e) => {
+  if (e.target.closest('[data-sec="you"]') || e.target.closest('[data-sec="search"]')) { clearTimeout(pvT); pvT = setTimeout(preview, 350); }
+});
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('[data-save]');
+  if (s) save(s.dataset.save).catch((err) => toast(err.message));
+  const r = e.target.closest('[data-reset]');
+  if (r) { renderSection(r.dataset.reset); if (r.dataset.reset === 'you') preview(); }
+});
+
+/* -------------------------------------------------------------- load */
+async function load(full = true) {
+  S = await api('/api/settings');
+  $('file').innerHTML = S.isExample
+    ? `Showing the example config. Your first save creates <code>${esc(S.savesTo)}</code> (git-ignored) with your values.`
+    : `Editing <code>${esc(S.file)}</code> · saved changes apply on each site's next run · ${S.backups} backup${S.backups === 1 ? '' : 's'} in <code>data/config-backups/</code>`;
+  paintGmail();
+  if (full) { for (const sec of Object.keys(FIELDS)) renderSection(sec); preview(); }
+  else {
+    // keep what you're typing; only re-baseline sections you haven't touched
+    for (const sec of Object.keys(FIELDS)) {
+      const dirty = FIELDS[sec].some((f) => !f.h && S.rules[f[0]] && JSON.stringify(valueOf(f[0])) !== JSON.stringify(loaded[f[0]]));
+      if (!dirty) renderSection(sec);
+    }
+  }
+  if (location.hash) document.querySelector(location.hash)?.setAttribute('open', '');
+}
+load().catch((e) => { $('file').textContent = `Could not load settings: ${e.message}`; });
+</script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roles · Job Agent</title>
+<style>
+  :root {
+    --bg: #f6f6f7; --paper: #fff; --ink: #18181b; --muted: #6b7280; --grid: #e4e4e7; --head: #f4f4f5;
+    --accent: #5b21b6; --accent-soft: #ede9fe; --good: #047857; --good-soft: #d1fae5;
+    --warn: #b45309; --warn-soft: #fef3c7; --bad: #b91c1c; --bad-soft: #fee2e2; --blue: #0369a1; --blue-soft: #e0f2fe;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
+  header { padding: 14px 18px 10px; background: var(--paper); border-bottom: 1px solid var(--grid); }
+  h1 { margin: 0; font-size: 17px; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .kpis { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .kpi { background: var(--bg); border: 1px solid var(--grid); border-radius: 8px; padding: 7px 12px; min-width: 108px; }
+  .kpi b { font-size: 20px; font-variant-numeric: tabular-nums; display: block; line-height: 1.15; }
+  .kpi span { font-size: 11.5px; color: var(--muted); }
+  .kpi small { color: var(--muted); font-size: 11px; margin-left: 4px; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 10px 18px; background: var(--paper); border-bottom: 1px solid var(--grid); flex-wrap: wrap; }
+  input[type=search], select { font: inherit; border: 1px solid var(--grid); border-radius: 6px; padding: 5px 8px; background: #fff; }
+  input[type=search] { width: 280px; }
+  label.chk { display: flex; gap: 5px; align-items: center; color: #3f3f46; font-size: 12.5px; }
+  button { font: inherit; font-size: 12.5px; border: 1px solid var(--grid); background: #fff; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: #c4c4cc; }
+  .count { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .wrap { flex: 1; overflow: auto; background: var(--paper); }
+  table { border-collapse: separate; border-spacing: 0; font-size: 12.5px; min-width: 100%; }
+  th, td { border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); padding: 5px 8px; text-align: left; vertical-align: top; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+  th { position: sticky; top: 0; z-index: 3; background: var(--head); font-weight: 600; font-size: 11.5px; color: #3f3f46; cursor: pointer; user-select: none; }
+  th:hover { background: #ebebee; }
+  th .arrow { color: var(--accent); margin-left: 3px; }
+  th.rownum, td.rownum { color: var(--muted); text-align: right; min-width: 38px; background: var(--head); position: sticky; left: 0; z-index: 2; font-variant-numeric: tabular-nums; }
+  th.rownum { z-index: 4; }
+  td.sticky, th.sticky { position: sticky; left: 38px; z-index: 2; background: inherit; box-shadow: 1px 0 0 var(--grid); }
+  th.sticky { z-index: 4; background: var(--head); }
+  tbody tr { background: #fff; }
+  tbody tr:nth-child(even) { background: #fbfbfc; }
+  tbody tr:hover { background: #f5f3ff; }
+  tbody tr.skipped td:not(.rownum) { color: #9ca3af; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .b { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .b.shortlisted { background: var(--good-soft); color: var(--good); }
+  .b.scored { background: var(--warn-soft); color: var(--warn); }
+  .b.discovered { background: var(--accent-soft); color: var(--accent); }
+  .b.skipped { background: #f4f4f5; color: var(--muted); }
+  .b.outreach_sent, .b.applied { background: var(--blue-soft); color: var(--blue); }
+  .b.person { background: var(--good-soft); color: var(--good); }
+  .b.ats, .b.shared { background: var(--warn-soft); color: var(--warn); }
+  .b.yes { background: var(--good-soft); color: var(--good); }
+  .b.no { background: var(--bad-soft); color: var(--bad); }
+  .score { font-weight: 700; }
+  .score.hi { color: var(--good); } .score.mid { color: var(--warn); } .score.lo { color: var(--muted); }
+  .copy { cursor: copy; }
+  .copied { background: var(--good-soft) !important; }
+  .sentbtn { font-size: 11.5px; padding: 1px 7px; }
+  .nope { color: #9ca3af; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  #li { position: fixed; inset: 0; background: rgba(24,24,27,.35); display: none; z-index: 20; }
+  #li.open { display: block; }
+  #li .box { position: absolute; top: 6vh; left: 50%; transform: translateX(-50%); width: min(760px, 94vw); max-height: 88vh; overflow: auto; background: #fff; border-radius: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.25); padding: 16px 18px; }
+  #li h2 { margin: 0 0 2px; font-size: 15px; }
+  #li .meta { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  #li .warn { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 6px 9px; font-size: 12px; margin-bottom: 10px; }
+  .lip { border: 1px solid var(--grid); border-radius: 8px; padding: 9px 11px; margin-bottom: 9px; }
+  .lip .who { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .lip .who b { font-size: 13.5px; }
+  .lip textarea { width: 100%; font: inherit; font-size: 12.5px; border: 1px solid var(--grid); border-radius: 6px; padding: 6px 8px; margin: 7px 0 5px; resize: vertical; min-height: 52px; }
+  .lip .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lip .chars { color: var(--muted); font-size: 11.5px; margin-left: auto; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .b.connect { background: var(--blue-soft); color: var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Roles from Dice, JobRight, Indeed and LinkedIn <a href="/settings" style="font-size:12.5px;font-weight:400;margin-left:8px">⚙ Settings</a></h1>
+  <div class="sub" id="sub">Loading…</div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<div class="bar">
+  <input type="search" id="q" placeholder="Filter: title, company, recruiter, email, client…">
+  <select id="status">
+    <option value="active">Matches + low score</option>
+    <option value="shortlisted">Matches only</option>
+    <option value="notapplied">Matches + low score, not applied</option>
+    <option value="linkedin">LinkedIn: applied, people left to reach</option>
+    <option value="tosend">Email drafted / queued</option>
+    <option value="sent">Emailed</option>
+    <option value="notsent">Not emailed (has email)</option>
+    <option value="noemail">No email (apply on site)</option>
+    <option value="applied">Applied</option>
+    <option value="discovered">Still reading</option>
+    <option value="skipped">Skipped</option>
+    <option value="all">All roles</option>
+  </select>
+  <select id="source">
+    <option value="">All sources</option>
+    <option value="dice">Dice</option>
+    <option value="jobright">JobRight</option>
+    <option value="indeed">Indeed</option>
+    <option value="linkedin">LinkedIn</option>
+  </select>
+  <label class="chk"><input type="checkbox" id="hasEmail"> has email</label>
+  <label class="chk"><input type="checkbox" id="persons"> person emails only</label>
+  <label class="chk"><input type="checkbox" id="today"> found today</label>
+  <select id="appliedF" title="Roles you applied to">
+    <option value="">Applied: any</option>
+    <option value="only">Applied only</option>
+    <option value="hide">Not applied</option>
+  </select>
+  <select id="emailedF" title="Roles with a recruiter or referral email sent or queued">
+    <option value="">Emailed: any</option>
+    <option value="only">Emailed only</option>
+    <option value="hide">Not emailed</option>
+  </select>
+  <button id="csv">Export CSV</button>
+  <button id="reload">Refresh</button>
+  <span class="count" id="count"></span>
+</div>
+<div class="wrap"><table id="grid"><thead></thead><tbody></tbody></table></div>
+<div id="li"><div class="box" id="libox"></div></div>
+
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dt = (iso) => iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const pay = (r) => {
+  if (r.payMax == null) return r.salary || '';
+  const f = (n) => (r.payUnit === 'year' ? `$${Math.round(n / 1000)}k` : `$${n}`);
+  return `${r.payMin != null && r.payMin !== r.payMax ? `${f(r.payMin)}–${f(r.payMax)}` : f(r.payMax)}${r.payUnit === 'hour' ? '/hr' : r.payUnit === 'year' ? '/yr' : ''}`;
+};
+const REASONS = { title: 'title', excluded_company: 'excluded co.', location: 'location', pay_below_floor: 'pay < floor', no_w2: 'no W2', excluded_client: 'excluded client', detail_unparsed: 'unreadable', manual: 'by you' };
+REASONS.duplicate = 'duplicate'; REASONS.applied_before = 'applied before';
+const reason = (x) => x.startsWith('clearance:') ? 'clearance' : (REASONS[x] || x);
+const STATUS = { shortlisted: 'Match', scored: 'Low score', discovered: 'Reading', skipped: 'Skipped', outreach_sent: 'Emailed', applied: 'Applied' };
+const W2 = { yes: 'Yes', no: 'No', fulltime: 'Full-time', unknown: '?' };
+const OUT = { drafted: 'draft', approved: 'queued', sending: 'sending', sent: 'sent', replied: 'replied', bounced: 'bounced', failed: 'failed', no_reply: 'sent' };
+
+/* One entry per column: label, value for sort/filter/CSV, and how to draw it. */
+const COLS = [
+  { k: 'found', label: 'Found', v: (r) => r.foundAt, html: (r) => esc(dt(r.foundAt)) },
+  { k: 'title', label: 'Title', sticky: true, v: (r) => r.title, html: (r) => `<a href="${esc(r.url)}" target="_blank" title="${esc(r.title)}">${esc(r.title)}</a>` },
+  { k: 'score', label: 'Score', num: true, v: (r) => r.score ?? -1, html: (r) => r.score == null ? '' : `<span class="score ${r.score >= 60 ? 'hi' : r.score >= 40 ? 'mid' : 'lo'}">${r.score}</span>` },
+  { k: 'status', label: 'Status', v: (r) => STATUS[r.status] || r.status, html: (r) => `<span class="b ${esc(r.status)}">${esc(STATUS[r.status] || r.status)}</span>${r.skipReasons.length ? ` <span title="${esc(r.skipReasons.join(', '))}" style="color:#9ca3af">${esc(r.skipReasons.map(reason).join(', '))}</span>` : ''}` },
+  { k: 'applied', label: 'Applied', v: (r) => r.applied ? `Yes ${r.appliedAt || ''}`.trim() : 'No', csv: (r) => r.applied ? `Yes ${r.appliedAt || ''}`.trim() : 'No',
+    html: (r) => r.applied
+      ? `<span class="b yes" title="${esc(r.appliedAt || '')}">Yes</span> ${esc(dt(r.appliedAt))} <button class="sentbtn" data-unapplied="${esc(r.jobId)}" title="Undo: not applied">↺</button>`
+      : `<span class="nope">No</span> <button class="sentbtn" data-applied="${esc(r.jobId)}" title="You applied (company site, Indeed, JobRight, Dice)">Mark applied</button>` },
+  { k: 'sent', label: 'Emailed', v: (r) => r.emailSent ? `Yes ${r.sentAt || ''}`.trim() : r.emailStatus ? (OUT[r.emailStatus] || r.emailStatus) : 'No',
+    csv: (r) => r.emailSent ? `Yes ${r.sentAt || ''}${r.sendMode ? ` (${r.sendMode})` : ''}${r.emailStatus === 'bounced' ? ' bounced' : ''}`.trim() : r.emailStatus ? `No (${OUT[r.emailStatus] || r.emailStatus})` : 'No',
+    html: (r) => {
+      const st = r.emailStatus;
+      if (st === 'bounced') return `<span class="b yes">Yes</span> ${esc(dt(r.sentAt))} <span class="b no">Bounced</span>`;
+      if (r.emailSent) return `<span class="b yes">Yes</span> ${esc(dt(r.sentAt))}${r.sendMode === 'auto' ? ' <span class="b discovered">auto</span>' : ''}${r.sendMode === 'manual' ? ` <button class="sentbtn" data-unsent="${esc(r.jobId)}" title="Undo">↺</button>` : ''}`;
+      if (st === 'approved' || st === 'sending') return '<span class="nope">No</span> <span class="b discovered">Queued</span>';
+      if (st === 'drafted') return '<span class="nope">No</span> <span class="b scored">Draft</span>';
+      if (st === 'failed') return `<span class="nope">No</span> <span class="b no" title="${esc(r.outreach && r.outreach.error)}">Failed</span>`;
+      return `<span class="nope">No</span>${(r.email || r.recruiterEmail) && r.source === 'dice' ? ` <button class="sentbtn" data-sent="${esc(r.jobId)}">Mark sent</button>` : ''}`;
+    } },
+  { k: 'refs', label: 'Referrals', num: true, v: (r) => (r.referrals ? r.referrals.sent : 0),
+    csv: (r) => { const f = r.referrals || {}; return f.sent || f.queued ? `${f.sent || 0} sent${f.replied ? `, ${f.replied} replied` : ''}${f.queued ? `, ${f.queued} queued` : ''}` : ''; },
+    html: (r) => { const f = r.referrals || {}; return [f.sent ? `<span class="b yes">${f.sent} sent</span>` : '', f.replied ? `<span class="b yes">${f.replied} replied</span>` : '', f.queued ? `<span class="b scored">${f.queued} queued</span>` : ''].filter(Boolean).join(' '); } },
+  { k: 'li', label: 'LinkedIn', num: true, v: (r) => (r.linkedin ? r.linkedin.sent : 0),
+    csv: (r) => { const l = r.linkedin || {}; return l.sent ? `${l.sent} sent${l.accepted ? `, ${l.accepted} accepted` : ''}${l.replied ? `, ${l.replied} replied` : ''}` : ''; },
+    html: (r) => {
+      const l = r.linkedin || {};
+      if (l.excluded) return '';
+      const badges = [l.sent ? `<span class="b connect" title="Connection notes you sent at this company">${l.sent}/3 sent</span>` : '',
+        l.accepted ? `<span class="b yes">${l.accepted} accepted</span>` : '', l.replied ? `<span class="b yes">${l.replied} replied</span>` : ''].filter(Boolean).join(' ');
+      const btn = l.people && l.sent < 3 ? ` <button class="sentbtn" data-li="${esc(r.jobId)}" title="${l.people} people on file at ${esc(r.company)}">Reach out</button>`
+        : l.sent ? ` <button class="sentbtn" data-li="${esc(r.jobId)}" title="See or update">…</button>` : '';
+      return badges + btn || (l.people ? '' : '<span class="nope" title="No LinkedIn people on file for this company">–</span>');
+    } },
+  { k: 'source', label: 'Source', v: (r) => r.source === 'jobright' ? 'JobRight' : r.source === 'indeed' ? 'Indeed' : r.source === 'linkedin' ? 'LinkedIn' : r.jobrightUrl ? 'Dice + JobRight' : 'Dice', html: (r) => r.source === 'jobright'
+    ? `<a href="${esc(r.jobrightUrl)}" target="_blank">JobRight</a>${r.jobrightScore != null ? ` <span style="color:#9ca3af">${r.jobrightScore}%</span>` : ''}`
+    : r.source === 'indeed' ? 'Indeed' : r.source === 'linkedin' ? 'LinkedIn' : r.jobrightUrl ? `Dice + <a href="${esc(r.jobrightUrl)}" target="_blank">JobRight</a>` : 'Dice' },
+  { k: 'company', label: 'Company', v: (r) => r.company, html: (r) => esc(r.company) },
+  { k: 'agency', label: 'Agency', v: (r) => r.agency == null ? '' : r.agency ? 'Yes' : 'No', html: (r) => r.agency == null ? '' : r.agency ? 'Yes' : 'No' },
+  { k: 'client', label: 'End client', v: (r) => r.endClient, html: (r) => esc(r.endClient) },
+  { k: 'location', label: 'Location', v: (r) => r.location, html: (r) => esc(r.location) + (r.relocation ? ' <span style="color:var(--muted)">· relocation</span>' : '') },
+  { k: 'workplace', label: 'Workplace', v: (r) => r.workplace, html: (r) => esc(r.workplace) },
+  { k: 'employment', label: 'Employment', v: (r) => r.employment, html: (r) => esc(r.employment) },
+  { k: 'w2', label: 'W2', v: (r) => W2[r.w2] || '', html: (r) => r.w2 ? `<span class="b ${r.w2 === 'yes' ? 'yes' : r.w2 === 'no' ? 'no' : ''}">${esc(W2[r.w2] || r.w2)}</span>` : '' },
+  { k: 'term', label: 'Term', v: (r) => r.contractTerm, html: (r) => esc(r.contractTerm) },
+  { k: 'pay', label: 'Pay', num: true, v: (r) => r.payMax ?? -1, csv: (r) => pay(r), html: (r) => esc(pay(r)) },
+  { k: 'recruiter', label: 'Recruiter', v: (r) => r.recruiter, html: (r) => r.recruiter ? (r.recruiterUrl ? `<a href="${esc(r.recruiterUrl)}" target="_blank">${esc(r.recruiter)}</a>` : esc(r.recruiter)) : '' },
+  { k: 'rtitle', label: 'Recruiter title', v: (r) => r.recruiterTitle, html: (r) => esc(r.recruiterTitle) },
+  { k: 'email', label: 'Email', v: (r) => r.email || r.recruiterEmail, html: (r) => {
+      const e = r.email || r.recruiterEmail;
+      return e ? `<span class="copy" data-copy="${esc(e)}" title="Click to copy">${esc(e)}</span>` : '';
+    } },
+  { k: 'ekind', label: 'Email type', v: (r) => r.email ? r.emailKind : r.recruiterEmail ? (r.recruiterEmailSource === 'pattern' ? 'guessed' : 'other post') : '', html: (r) => {
+      if (r.email) return `<span class="b ${esc(r.emailKind)}">${r.emailKind === 'ats' ? 'ATS inbox' : r.emailKind === 'shared' ? 'shared' : 'person'}</span>`;
+      if (r.recruiterEmail) return r.recruiterEmailSource === 'pattern' ? '<span class="b no" title="Guessed from colleagues\' address format">guessed</span>' : '<span class="b person" title="From this recruiter\'s other Dice post">their other post</span>';
+      return '';
+    } },
+  { k: 'apply', label: 'Apply link', v: (r) => r.applySite || (r.easyApplyUrl ? 'Dice Easy Apply' : ''), csv: (r) => r.applyUrl || r.easyApplyUrl || '', html: (r) => {
+      if (r.applyUrl) return `<a href="${esc(r.applyUrl)}" target="_blank" title="${esc(r.applyUrl)}">${esc(r.applySite || 'company site')} ↗</a>${r.applyEffort === 'account' ? ' <span class="b scored" title="Sign-up needed">account</span>' : r.applyEffort === 'quick' ? ' <span class="b yes">quick</span>' : ''}`;
+      if (r.easyApplyUrl) return `<a href="${esc(r.easyApplyUrl)}" target="_blank" title="Applies through Dice; same inbox as the email">Dice Easy Apply ↗</a>`;
+      return '';
+    } },
+  { k: 'phone', label: 'Phone', v: (r) => r.phone, html: (r) => r.phone ? `<span class="copy" data-copy="${esc(r.phone)}">${esc(r.phone)}</span>` : '' },
+  { k: 'other', label: 'Other emails', v: (r) => (r.otherEmails || []).join(' '), html: (r) => esc((r.otherEmails || []).join(', ')) },
+  { k: 'replied', label: 'Replied', v: (r) => r.replied ? (r.repliedAt || 'yes') : '', html: (r) => r.replied ? `<span class="b yes">Yes</span> ${esc(dt(r.repliedAt))}` : '' },
+  { k: 'cluster', label: 'Same role', num: true, v: (r) => r.clusterSize || 0, html: (r) => r.clusterSize > 1 ? `<span title="The same role is posted by ${r.clusterSize} posters">×${r.clusterSize}</span>` : '' },
+  { k: 'skills', label: 'Skills matched', v: (r) => (r.matchedSkills || []).join(', '), html: (r) => esc((r.matchedSkills || []).join(', ')) },
+  { k: 'posted', label: 'Posted', v: (r) => r.postedAt, html: (r) => esc(dt(r.postedAt)) },
+  { k: 'search', label: 'Search', v: (r) => r.search, html: (r) => esc(r.search) },
+  { k: 'dice', label: 'Job page', v: (r) => r.url, html: (r) => `<a href="${esc(r.url)}" target="_blank">${{ jobright: 'JobRight', indeed: 'Indeed', linkedin: 'LinkedIn' }[r.source] || 'Dice'}</a>` },
+];
+
+let rows = [], stats = null, sortKey = 'found', sortDir = -1;
+
+function filtered() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const st = document.getElementById('status').value;
+  const hasEmail = document.getElementById('hasEmail').checked;
+  const persons = document.getElementById('persons').checked;
+  const today = document.getElementById('today').checked;
+  const source = document.getElementById('source').value;
+  const appliedF = document.getElementById('appliedF').value;   // '' | only | hide
+  const emailedF = document.getElementById('emailedF').value;
+  const emailed = (r) => !!(r.emailSent || ['approved', 'sending'].includes(r.emailStatus) || (r.referrals && (r.referrals.sent || r.referrals.queued)));
+  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+  return rows.filter((r) => {
+    const active = ['shortlisted', 'scored', 'outreach_sent', 'replied', 'applied'].includes(r.status) || (r.applied && r.status !== 'skipped');
+    if (st === 'active' && !active) return false;
+    if (st === 'notapplied' && (!active || r.applied)) return false;
+    if (st === 'notsent' && (r.emailSent || !(r.email || r.recruiterEmail) || r.status === 'skipped')) return false;
+    if (st === 'shortlisted' && r.status !== 'shortlisted') return false;
+    if (st === 'sent' && !r.emailSent) return false;
+    if (st === 'tosend' && !['drafted', 'approved', 'sending', 'failed'].includes(r.emailStatus)) return false;
+    if (st === 'noemail' && (r.email || r.recruiterEmail || !r.detailFetched || r.status === 'skipped')) return false;
+    if (st === 'discovered' && r.status !== 'discovered') return false;
+    if (st === 'skipped' && r.status !== 'skipped') return false;
+    if (st === 'applied' && !r.applied) return false;
+    if (st === 'linkedin' && !(r.applied && r.linkedin && !r.linkedin.excluded && r.linkedin.people > 0 && r.linkedin.sent < 3)) return false;
+    if (appliedF && (appliedF === 'only') !== !!r.applied) return false;
+    if (emailedF && (emailedF === 'only') !== emailed(r)) return false;
+    if (source && r.source !== source) return false;
+    if (hasEmail && !r.email && !r.recruiterEmail) return false;
+    if (persons && r.emailKind !== 'person') return false;
+    if (today && new Date(r.foundAt) < midnight) return false;
+    if (q) {
+      const hay = [r.title, r.company, r.endClient, r.recruiter, r.email, r.location, r.phone, r.search, (r.matchedSkills || []).join(' ')].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function sorted(list) {
+  const col = COLS.find((c) => c.k === sortKey) || COLS[0];
+  return [...list].sort((a, b) => {
+    const x = col.v(a), y = col.v(b);
+    if (x == null || x === '') return 1;
+    if (y == null || y === '') return -1;
+    return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * sortDir;
+  });
+}
+
+function render() {
+  const list = sorted(filtered());
+  document.querySelector('#grid thead').innerHTML = `<tr><th class="rownum">#</th>${COLS.map((c) =>
+    `<th data-sort="${c.k}" class="${c.sticky ? 'sticky' : ''}">${esc(c.label)}${sortKey === c.k ? `<span class="arrow">${sortDir > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr>`;
+  document.querySelector('#grid tbody').innerHTML = list.length ? list.map((r, i) =>
+    `<tr class="${r.status === 'skipped' ? 'skipped' : ''}"><td class="rownum">${i + 1}</td>${COLS.map((c) =>
+      `<td class="${c.sticky ? 'sticky' : ''} ${c.num ? 'num' : ''}">${c.html(r)}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${COLS.length + 1}" class="empty">${rows.length ? 'No roles match these filters.' : 'No roles yet. Open Dice with the Job Agent extension and press Run now in its panel.'}</td></tr>`;
+  document.getElementById('count').textContent = `${list.length} of ${rows.length} roles`;
+}
+
+function renderKpis() {
+  if (!stats) return;
+  const t = stats.today, a = stats.allTime;
+  const rate = (n, d) => d ? `${Math.round((100 * n) / d)}%` : '–';
+  const k = (label, today, all, extra = '') => `<div class="kpi"><b>${today}</b><span>${label} today<small>${all} total${extra}</small></span></div>`;
+  document.getElementById('kpis').innerHTML = [
+    k('pulled', t.pulled, a.pulled),
+    k('matched', t.matched, a.matched),
+    k('with email', t.withEmail, a.withEmail),
+    k('applied', t.applied ?? 0, a.applied ?? 0),
+    k('emails sent', t.emailsSent, a.emailsSent),
+    k('replies', t.replies, a.replies, ` · ${rate(a.replies, a.emailsSent)} reply rate`),
+  ].join('');
+  const line = (name, lr) => lr
+    ? `${name} ${dt(lr.finished_at)}: ${lr.found ?? 0} seen, ${lr.new_jobs ?? 0} new, ${lr.matched ?? 0} matched${lr.error ? ` · error: ${lr.error}` : ''}`
+    : `${name}: no checks yet`;
+  document.getElementById('sub').textContent = `Last check · ${line('Dice', stats.lastRun)} · ${line('JobRight', stats.lastJobrightRun)} · ${line('Indeed', stats.lastIndeedRun)} · ${line('LinkedIn', stats.lastLinkedinRun)}`;
+}
+
+async function load() {
+  const r = await fetch('/api/dice/roles').then((x) => x.json());
+  rows = r.roles; stats = r.stats;
+  renderKpis(); render();
+}
+
+const csvCell = (s) => { const v = String(s ?? ''); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+document.getElementById('csv').addEventListener('click', () => {
+  const list = sorted(filtered());
+  const lines = [COLS.map((c) => c.label).join(',')].concat(list.map((r) => COLS.map((c) => csvCell(c.csv ? c.csv(r) : c.v(r) === -1 ? '' : c.v(r))).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = `dice-roles-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+});
+
+document.addEventListener('click', async (e) => {
+  const th = e.target.closest('th[data-sort]');
+  if (th) { const k = th.dataset.sort; sortDir = sortKey === k ? -sortDir : (k === 'found' || k === 'score' || k === 'posted' ? -1 : 1); sortKey = k; return render(); }
+  const lb = e.target.closest('[data-li]');
+  if (lb) return openLi(lb.dataset.li);
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { await navigator.clipboard.writeText(cp.dataset.copy); cp.classList.add('copied'); setTimeout(() => cp.classList.remove('copied'), 800); return; }
+  const ap = e.target.closest('[data-applied],[data-unapplied]');
+  if (ap) {
+    const id = ap.dataset.applied || ap.dataset.unapplied;
+    ap.disabled = true;
+    await fetch(`/api/dice/jobs/${encodeURIComponent(id)}/mark-applied`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ applied: !!ap.dataset.applied }) });
+    return load();
+  }
+  const s = e.target.closest('[data-sent],[data-unsent]');
+  if (s) {
+    const id = s.dataset.sent || s.dataset.unsent;
+    await fetch(`/api/dice/jobs/${encodeURIComponent(id)}/mark-sent`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sent: !!s.dataset.sent }) });
+    load();
+  }
+});
+for (const id of ['q', 'status', 'source', 'hasEmail', 'persons', 'today', 'appliedF', 'emailedF']) document.getElementById(id).addEventListener('input', render);
+document.getElementById('reload').addEventListener('click', load);
+
+/* ---------- LinkedIn reach-out dialog: the agent never touches LinkedIn; you send, then mark. */
+let liJob = null;
+const ROLE = { recruiter: 'recruiter', manager: 'manager', peer: 'engineer' };
+const MARKED = { sent: 'Sent', accepted: 'Accepted', replied: 'Replied' };
+async function openLi(jobId) {
+  liJob = jobId;
+  const d = await fetch(`/api/linkedin/company/${encodeURIComponent(jobId)}`).then((x) => x.json());
+  const box = document.getElementById('libox');
+  const over = d.today >= d.perDay || d.week >= d.perWeek;
+  box.innerHTML = `<div style="display:flex;align-items:start"><div style="flex:1"><h2>LinkedIn · ${esc(d.company)}</h2>
+    <div class="meta">${d.applied ? `You applied: ${esc(d.jobTitle)}` : 'Not applied here yet: the note says you are interested.'} · sent today ${d.today}/${d.perDay}, this week ${d.week}/${d.perWeek}${d.skipped ? ` · ${d.skipped} skipped` : ''}</div></div>
+    <button id="liclose">Close</button></div>
+    ${over ? `<div class="warn">At the ${d.today >= d.perDay ? 'daily' : 'weekly'} cap. Your account was restricted once; wait before sending more.</div>` : ''}
+    <div class="meta">Send by hand: <b>Copy note + open</b> → Connect → Add a note → paste → Send. Then press <b>Mark sent</b>. Free accounts get only a few notes a month; without a note, just connect.</div>
+    ${d.people && d.people.length ? d.people.map((p) => `<div class="lip" data-cid="${p.contactId}">
+      <div class="who"><b>${esc(p.name)}</b><span>${esc(p.title || '')}</span><span class="b discovered">${esc(ROLE[p.role] || p.role)}</span>${p.sharedWith ? `<span class="b yes">${p.bucket === 'school' ? 'alum' : 'ex-'}${esc(p.sharedWith)}</span>` : ''}${p.status ? `<span class="b connect">${esc(MARKED[p.status] || p.status)} ${esc(dt(p.sentAt))}</span>` : ''}</div>
+      <textarea ${p.status ? 'readonly' : ''} maxlength="300">${esc(p.note)}</textarea>
+      <div class="acts">
+        <button class="primary" data-liopen="${esc(p.linkedinUrl)}">Copy note + open ↗</button>
+        ${p.status ? `${p.status === 'sent' ? '<button data-limark="accepted">Accepted</button>' : ''}${p.status !== 'replied' ? '<button data-limark="replied">Replied</button>' : ''}<button data-limark="none" title="Undo">↺</button>`
+          : '<button data-limark="sent">Mark sent</button><button data-limark="skipped" title="Wrong person or profile gone: the next best person takes the slot">Skip</button>'}
+        <span class="chars">${p.note.length} chars</span>
+      </div></div>`).join('')
+    : `<div class="empty">${d.excluded ? 'Excluded company.' : 'No one left to reach here: no LinkedIn people on file, or they were already emailed.'}</div>`}`;
+  document.getElementById('li').classList.add('open');
+}
+document.getElementById('li').addEventListener('input', (e) => {
+  const ta = e.target.closest('textarea'); if (!ta) return;
+  ta.closest('.lip').querySelector('.chars').textContent = `${ta.value.length} chars`;
+});
+document.getElementById('li').addEventListener('click', async (e) => {
+  if (e.target.id === 'li' || e.target.id === 'liclose') { document.getElementById('li').classList.remove('open'); return load(); }
+  const o = e.target.closest('[data-liopen]');
+  if (o) {
+    const ta = o.closest('.lip').querySelector('textarea');
+    try { await navigator.clipboard.writeText(ta.value); o.textContent = 'Copied ✓ opening…'; } catch {}
+    window.open(o.dataset.liopen, '_blank', 'noopener');
+    return;
+  }
+  const m = e.target.closest('[data-limark]');
+  if (m) {
+    const card = m.closest('.lip');
+    m.disabled = true;
+    const r = await fetch('/api/linkedin/mark', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobId: liJob, contactId: Number(card.dataset.cid), status: m.dataset.limark, note: card.querySelector('textarea').value }) }).then((x) => x.json());
+    if (!r.ok) { card.querySelector('.chars').textContent = r.error || 'Could not save'; m.disabled = false; return; }
+    return openLi(liJob);
+  }
+});
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
