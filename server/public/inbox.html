@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox · Job Agent</title>
+<style>
+  :root {
+    --bg: #f6f6f7; --paper: #fff; --ink: #18181b; --muted: #6b7280; --grid: #e4e4e7;
+    --accent: #5b21b6; --accent-soft: #ede9fe; --good: #047857; --good-soft: #d1fae5;
+    --warn: #b45309; --warn-soft: #fef3c7; --bad: #b91c1c; --bad-soft: #fee2e2; --blue: #0369a1; --blue-soft: #e0f2fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13.5px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 14px 18px 12px; background: var(--paper); border-bottom: 1px solid var(--grid); }
+  h1 { margin: 0; font-size: 17px; font-weight: 650; }
+  h1 .links { font-size: 12.5px; font-weight: 400; margin-left: 10px; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .kpis { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .kpi { background: var(--bg); border: 1px solid var(--grid); border-radius: 8px; padding: 6px 12px; min-width: 104px; }
+  .kpi b { font-size: 19px; display: block; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 11.5px; color: var(--muted); }
+  main { max-width: 980px; margin: 0 auto; padding: 16px 18px 60px; }
+  h2 { font-size: 14px; margin: 22px 0 8px; display: flex; gap: 8px; align-items: baseline; }
+  h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .card { background: var(--paper); border: 1px solid var(--grid); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .card.held { border-left: 4px solid var(--warn); }
+  .card.notice { border-left: 4px solid var(--blue); }
+  .card.failed { border-left: 4px solid var(--bad); }
+  .top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .top .who { font-weight: 600; }
+  .top .when { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .subj { margin: 3px 0 6px; color: #3f3f46; }
+  .b { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #f4f4f5; color: var(--muted); }
+  .b.warn { background: var(--warn-soft); color: var(--warn); }
+  .b.blue { background: var(--blue-soft); color: var(--blue); }
+  .b.good { background: var(--good-soft); color: var(--good); }
+  .b.bad { background: var(--bad-soft); color: var(--bad); }
+  .msg { white-space: pre-wrap; background: var(--bg); border-radius: 6px; padding: 8px 10px; font-size: 12.5px; max-height: 260px; overflow: auto; margin: 6px 0; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  label.f { display: block; font-size: 11.5px; color: var(--muted); margin: 8px 0 3px; }
+  input[type=text], textarea { width: 100%; font: inherit; border: 1px solid var(--grid); border-radius: 6px; padding: 6px 8px; background: #fff; }
+  textarea { min-height: 180px; resize: vertical; font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 12.5px; border: 1px solid var(--grid); background: #fff; border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+  button:hover { border-color: #c4c4cc; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #4c1d95; }
+  .err { color: var(--bad); font-size: 12px; }
+  .note { font-size: 12.5px; margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--paper); border: 1px solid var(--grid); border-radius: 8px; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { background: #f4f4f5; font-size: 11.5px; color: #3f3f46; }
+  td.c { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .empty { color: var(--muted); font-size: 12.5px; padding: 4px 2px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Inbox replies <span class="links"><a href="/">Dashboard</a> · <a href="/roles">Roles sheet</a> · <a href="/settings">⚙ Settings</a></span></h1>
+  <div class="sub">People who wrote to the job-search address. Replies about an interview time, an offer or anything sensitive wait here for you; the rest go out on their own.</div>
+  <div class="kpis">
+    <div class="kpi"><b id="k-held">–</b><span>waiting for you</span></div>
+    <div class="kpi"><b id="k-notice">–</b><span>to know about</span></div>
+    <div class="kpi"><b id="k-new">–</b><span>not read yet</span></div>
+    <div class="kpi"><b id="k-queued">–</b><span>queued to send</span></div>
+    <div class="kpi"><b id="k-sent">–</b><span>sent (24 h)</span></div>
+    <button id="pause"></button>
+    <button id="poll">Check Gmail now</button>
+    <span class="sub" id="checked"></span>
+  </div>
+</header>
+<main>
+  <h2>Waiting for you <small>edit if you like, then Send</small></h2>
+  <div id="held"></div>
+  <h2>To know about <small>no email needed from us</small></h2>
+  <div id="notice"></div>
+  <h2>Queued <small>goes out within a few minutes (7 am – 9 pm)</small></h2>
+  <div id="queued"></div>
+  <h2>Sent</h2>
+  <div id="sent"></div>
+  <h2>Not answered <small>templated notes, job blasts, threads you answered</small></h2>
+  <div id="ignored"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (iso) => iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+let account = '';
+const gmailLink = () => account ? `https://mail.google.com/mail/?authuser=${encodeURIComponent(account)}#inbox` : 'https://mail.google.com/';
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+function head(m) {
+  return `<div class="top"><span class="who">${esc(m.fromName || m.fromEmail)}</span>
+    <span class="sub">${esc(m.replyTo || m.fromEmail)}</span>
+    ${m.company ? `<span class="b">${esc(m.company)}</span>` : ''}
+    ${m.category ? `<span class="b blue">${esc(m.category)}</span>` : ''}
+    <span class="when">${when(m.receivedAt)}</span></div>
+    <div class="subj">${esc(m.subject)}</div>`;
+}
+function theirs(m) {
+  return `<div class="msg">${esc(m.message || '(no text)')}</div>` +
+    (m.quoted ? `<details><summary>earlier messages</summary><div class="msg">${esc(m.quoted)}</div></details>` : '');
+}
+
+function heldCard(m) {
+  const r = m.reply || { subject: `Re: ${m.subject}`, body: '', attachResume: false };
+  return `<div class="card ${m.status}" data-id="${m.id}">${head(m)}
+    <div class="note"><span class="b ${m.status === 'failed' ? 'bad' : 'warn'}">${esc(m.status === 'failed' ? 'not sent' : 'why it waits')}</span> ${esc(m.error || m.holdReason || '')}</div>
+    ${theirs(m)}
+    <label class="f">Subject</label><input type="text" class="s" value="${esc(r.subject)}">
+    <label class="f">Your reply ${r.by === 'claude' ? '(drafted by Claude)' : ''}</label><textarea class="t">${esc(r.body)}</textarea>
+    <div class="row">
+      <label class="sub"><input type="checkbox" class="a" ${r.attachResume ? 'checked' : ''}> attach resume</label>
+      <button class="primary" data-act="approve">Send</button>
+      <button data-act="myself">I'll reply myself</button>
+      <button data-act="ignore">Don't reply</button>
+      <span class="err"></span>
+    </div></div>`;
+}
+function noticeCard(m) {
+  return `<div class="card notice" data-id="${m.id}">${head(m)}
+    <div class="note">${esc(m.note || '')}</div>${theirs(m)}
+    <div class="row"><button data-act="dismiss">Got it</button> <a href="${gmailLink()}" target="_blank" rel="noopener">Open Gmail ↗</a><span class="err"></span></div></div>`;
+}
+function queuedCard(m) {
+  return `<div class="card" data-id="${m.id}">${head(m)}
+    <details><summary>reply ${m.reply?.attachResume ? '(with resume)' : ''}</summary><div class="msg">${esc(m.reply?.body)}</div></details>
+    <div class="row"><button data-act="unapprove">Hold it</button><span class="err"></span></div></div>`;
+}
+function table(rows, cols) {
+  if (!rows.length) return '<div class="empty">Nothing yet.</div>';
+  return `<table><tr>${cols.map((c) => `<th>${c[0]}</th>`).join('')}</tr>${rows.map((m) => `<tr>${cols.map((c) => `<td class="c" title="${esc(c[1](m))}">${esc(c[1](m))}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+
+async function load() {
+  const [st, open, done, ign, mail] = await Promise.all([
+    api('/api/inbox/status'),
+    api('/api/inbox/list?status=held,failed,notice,approved'),
+    api('/api/inbox/list?status=sent&limit=40'),
+    api('/api/inbox/list?status=ignored,superseded&limit=60'),
+    api('/api/mail/status').catch(() => ({})),
+  ]);
+  account = mail.account || '';
+  const c = st.counts || {};
+  $('#k-held').textContent = (c.held || 0) + (c.failed || 0);
+  $('#k-notice').textContent = c.notice || 0;
+  $('#k-new').textContent = c.new || 0;
+  $('#k-queued').textContent = c.approved || 0;
+  $('#k-sent').textContent = st.sent24h || 0;
+  $('#pause').textContent = st.paused ? '▶ Resume sending' : '⏸ Pause sending';
+  $('#pause').dataset.paused = st.paused ? '1' : '0';
+  $('#checked').textContent = (st.checkedAt ? `checked ${when(new Date(st.checkedAt).toISOString())}` : 'not checked yet') + (st.lastError ? ` · last error: ${st.lastError}` : '');
+  const m = open.messages;
+  const held = m.filter((x) => x.status === 'held' || x.status === 'failed');
+  $('#held').innerHTML = held.length ? held.map(heldCard).join('') : '<div class="empty">Nothing waits for you.</div>';
+  const notes = m.filter((x) => x.status === 'notice');
+  $('#notice').innerHTML = notes.length ? notes.map(noticeCard).join('') : '<div class="empty">Nothing new.</div>';
+  const q = m.filter((x) => x.status === 'approved');
+  $('#queued').innerHTML = q.length ? q.map(queuedCard).join('') : '<div class="empty">Nothing queued.</div>';
+  $('#sent').innerHTML = table(done.messages, [['Sent', (x) => when(x.sentAt)], ['To', (x) => x.fromName || x.fromEmail], ['Company', (x) => x.company || ''],
+    ['Subject', (x) => x.reply?.subject || ''], ['Kind', (x) => x.category || ''], ['By', (x) => x.reply?.by === 'user' ? 'you' : 'Claude']]);
+  $('#ignored').innerHTML = table(ign.messages, [['Received', (x) => when(x.receivedAt)], ['From', (x) => x.fromName || x.fromEmail],
+    ['Subject', (x) => x.subject || ''], ['Why', (x) => x.note || x.category || x.status]]);
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const card = b.closest('.card');
+  const id = card.dataset.id;
+  const act = b.dataset.act;
+  const err = card.querySelector('.err');
+  err.textContent = '';
+  try {
+    if (act === 'approve') {
+      await api(`/api/inbox/${id}/approve`, { subject: card.querySelector('.s').value, body: card.querySelector('.t').value, attachResume: card.querySelector('.a').checked });
+    } else if (act === 'ignore') {
+      await api(`/api/inbox/${id}/ignore`, { reason: 'You chose not to reply.' });
+    } else {
+      await api(`/api/inbox/${id}/${act}`, {});
+    }
+    await load();
+  } catch (x) { err.textContent = x.message; }
+});
+$('#pause').addEventListener('click', async () => { await api('/api/inbox/settings', { paused: $('#pause').dataset.paused !== '1' }); load(); });
+$('#poll').addEventListener('click', async (e) => {
+  e.target.disabled = true;
+  try { await api('/api/inbox/poll', {}); } catch (x) { alert(x.message); }
+  e.target.disabled = false; load();
+});
+load();
+setInterval(() => { if (!document.querySelector('textarea:focus')) load(); }, 60_000);
+</script>
+</body>
+</html>

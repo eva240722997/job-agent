@@ -15,10 +15,10 @@ const ver = (db) => db.prepare('PRAGMA user_version').get().user_version;
 
 test('a fresh database migrates to the current schema', () => {
   const db = new DatabaseSync(join(tmp, 'fresh.db'));
-  assert.deepEqual(migrate(db), [1, 2, 3, 4, 5]);
+  assert.deepEqual(migrate(db), [1, 2, 3, 4, 5, 6]);
   assert.equal(ver(db), SCHEMA_VERSION);
   const t = tables(db);
-  for (const name of ['jobs', 'job_sources', 'contacts', 'job_contacts', 'outreach', 'events']) assert.ok(t.includes(name), name);
+  for (const name of ['jobs', 'job_sources', 'contacts', 'job_contacts', 'outreach', 'events', 'inbound']) assert.ok(t.includes(name), name);
   assert.ok(!t.includes('drafts'), 'drafts is replaced by outreach');
   assert.deepEqual(migrate(db), [], 'second run is a no-op');
   db.close();
@@ -41,7 +41,7 @@ test('an email-agent database keeps its data and gains the new structure', () =>
               VALUES ('jr1',1,'ann@acme.com','Hi','<p>Hi Ann,</p><p><br></p><p>Old Name</p>','referral','draft',?,?)`).run(ts, ts);
 
   assert.equal(ver(db), 0);
-  assert.deepEqual(migrate(db), [1, 2, 3, 4, 5]);
+  assert.deepEqual(migrate(db), [1, 2, 3, 4, 5, 6]);
 
   const job = db.prepare('SELECT * FROM jobs').get();
   assert.equal(job.status, 'applied');
@@ -93,7 +93,7 @@ test('v3 rebuilds contacts without losing people, ids or links', () => {
   db.prepare(`INSERT INTO job_contacts (job_id,contact_id,bucket) VALUES ('j1',7,'school')`).run();
   db.prepare(`INSERT INTO outreach (key,job_id,contact_id,channel,body_text,created_at,updated_at) VALUES ('k','j1',7,'email','hi',?,?)`).run(ts, ts);
 
-  assert.deepEqual(migrate(db), [3, 4, 5]);
+  assert.deepEqual(migrate(db), [3, 4, 5, 6]);
   assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1, 'foreign keys back on');
   assert.equal(db.prepare('SELECT full_name FROM contacts WHERE id = 7').get().full_name, 'X Y');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM job_contacts WHERE contact_id = 7').get().n, 1, 'links survive the rebuild');

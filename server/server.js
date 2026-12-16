@@ -17,6 +17,7 @@ import * as diceStore from '../lib/dice-store.js';
 import * as jobrightStore from '../lib/jobright-store.js';
 import * as indeedStore from '../lib/indeed-store.js';
 import * as mailer from '../lib/mailer.js';
+import * as inbox from '../lib/inbox.js';
 import * as finder from '../lib/email-finder.js';
 import * as referrals from '../lib/referrals.js';
 import * as linkedin from '../lib/linkedin.js';
@@ -409,6 +410,46 @@ const server = createServer(async (req, res) => {
       }
     }
 
+    /* ------------------------------------------------------------- inbox */
+    if (p === '/inbox' || p === '/inbox.html') {
+      const page = await readFile(resolve(ROOT, 'server/public/inbox.html'));
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(page);
+    }
+    if (p === '/api/inbox' || p.startsWith('/api/inbox/')) {
+      const r = p.slice('/api/inbox'.length) || '/';
+      const body = req.method === 'GET' ? {} : await readJson(req, 256 * 1024).catch(() => ({}));
+      try {
+        if (r === '/status') return json(res, 200, inbox.status());
+        if (r === '/poll' && req.method === 'POST') return json(res, 200, await inbox.poll());
+        if (r === '/new') return json(res, 200, { messages: inbox.listNew() });
+        if (r === '/' || r === '/list') {
+          const st = (q.get('status') || 'held,notice,approved,failed').split(',').filter(Boolean);
+          return json(res, 200, { messages: inbox.list({ status: st, limit: Number(q.get('limit') || 100) }) });
+        }
+        if (r === '/settings' && req.method === 'POST') {
+          if (typeof body.paused === 'boolean') inbox.setPaused(body.paused);
+          return json(res, 200, inbox.status());
+        }
+        const im = r.match(/^\/(\d+)(?:\/(reply|ignore|notice|approve|unapprove|dismiss|myself))?$/);
+        if (im) {
+          const id = Number(im[1]);
+          if (!im[2] && req.method === 'GET') return json(res, 200, inbox.get(id));
+          if (req.method !== 'POST') return json(res, 405, { error: 'POST only' });
+          if (im[2] === 'reply') return json(res, 200, inbox.saveReply(id, body));
+          if (im[2] === 'ignore') return json(res, 200, inbox.ignore(id, body));
+          if (im[2] === 'notice') return json(res, 200, inbox.notice(id, body));
+          if (im[2] === 'approve') return json(res, 200, inbox.approve(id, body));
+          if (im[2] === 'unapprove') return json(res, 200, inbox.unapprove(id));
+          if (im[2] === 'dismiss') return json(res, 200, inbox.dismiss(id));
+          if (im[2] === 'myself') return json(res, 200, inbox.myself(id));
+        }
+        return json(res, 404, { error: 'not found', path: p });
+      } catch (e) {
+        return json(res, 400, { ok: false, error: e.message });
+      }
+    }
+
     /* -------------------------------------------------------------- mail */
     if (p.startsWith('/api/mail/')) {
       const r = p.slice('/api/mail'.length);
@@ -547,6 +588,19 @@ if (!process.env.JOB_AGENT_NO_MAILER) {
   }).catch((e) => console.error('[mail] replies', e.message));
   setInterval(replies, Math.max(2, mailer.mailCfg().reply_check_minutes) * 60_000).unref();
   setTimeout(replies, 15_000).unref();
+
+  // Inbox replies: file new mail every few minutes; send approved answers one at a time.
+  const m = inbox.recoverInterrupted();
+  if (m) console.log(`[job-agent] ${m} inbox repl(ies) were interrupted mid-send; marked failed`);
+  const inPoll = () => inbox.poll().then((r) => {
+    if (r.candidates || r.notices) console.log(`[inbox] ${JSON.stringify(r)}`);
+  }).catch((e) => { mailer.setSetting('inbox.last_error', e.message); console.error('[inbox] poll', e.message); });
+  setInterval(inPoll, Math.max(2, inbox.inboxCfg().poll_minutes) * 60_000).unref();
+  setTimeout(inPoll, 25_000).unref();
+  const inSend = () => inbox.sendTick().then((r) => {
+    if (r.sent || r.error || r.held || r.superseded) console.log(`[inbox] ${JSON.stringify(r)}`);
+  }).catch((e) => console.error('[inbox] send', e.message));
+  setInterval(inSend, 30_000).unref();
 }
 
 server.listen(PORT, HOST, () => {
@@ -555,6 +609,7 @@ server.listen(PORT, HOST, () => {
   console.log(`[job-agent] UI    http://${HOST}:${PORT}/`);
   console.log(`[job-agent] Roles http://${HOST}:${PORT}/roles`);
   console.log(`[job-agent] Setup http://${HOST}:${PORT}/settings`);
+  console.log(`[job-agent] Inbox http://${HOST}:${PORT}/inbox`);
   console.log(`[job-agent] sender: ${senderProfile().senderName} <${senderProfile().senderEmail}>`);
   const st = mailer.mailStatus();
   console.log(`[job-agent] Gmail: ${st.connected ? `connected as ${st.account}, ${st.mode} mode${st.paused ? ' (paused)' : ''}` : st.clientConfigured ? `not connected: open http://${HOST}:${PORT}/oauth/google/start` : `not set up: http://${HOST}:${PORT}/settings#gmail`}`);

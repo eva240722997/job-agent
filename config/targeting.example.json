@@ -3,6 +3,7 @@
   "candidate": {
     "name": "Alex Doe",
     "email": "alex.doe@example.com",
+    "phone": "555-010-0199",
     "linkedin": "https://www.linkedin.com/in/your-profile",
     "resume": "resume.pdf",
     "answers": "profile.md",
